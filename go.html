@@ -6,5 +6,7 @@ img{width:88px;height:88px;border-radius:22px}a.b{display:inline-block;backgroun
 <img src="icons/icon-192.png" alt=""><b style="font-size:22px">UroScope</b><p id="m" style="margin:0;color:#6b7684">Claude'da açılıyor…</p>
 <a class="b" id="go" href="https://claude.ai/artifact/RsVKA3koNMJsBrSzxatYBT">UroScope'u aç</a>
 <a class="s" href="./?local=1">Hızlı sürüm (yapay zekâsız)</a>
-<script>const U='https://claude.ai/artifact/RsVKA3koNMJsBrSzxatYBT';setTimeout(()=>{location.href=U},250);setTimeout(()=>{document.getElementById('m').textContent='Açılmadıysa düğmeye bas.'},2500);</script>
+<p id="h" hidden style="max-width:340px;color:#6b7684;font-size:14px;margin:0">Ana ekrana eklemek için: iPhone'da Safari'de <b>Paylaş → Ana Ekrana Ekle</b>; Android'de Chrome menüsünden <b>Uygulamayı yükle / Ana ekrana ekle</b>.</p>
+<script>const U='https://claude.ai/artifact/RsVKA3koNMJsBrSzxatYBT';const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(app){setTimeout(()=>{location.href=U},250);setTimeout(()=>{document.getElementById('m').textContent='Açılmadıysa düğmeye bas.'},2500)}else{document.getElementById('m').textContent='Yapay zekâ dahil tüm özellikler Claude hesabınla çalışır.';document.getElementById('h').hidden=false}</script>
 </body></html>
