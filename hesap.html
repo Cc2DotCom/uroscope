@@ -1,0 +1,539 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Briganti ve RENAL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+:root{
+  --bg:#fbfcfe; --surface:#ffffff; --ink:#10303a; --muted:#5b7680; --line:#d3e6ea; --field:#edf5f7; --seg-on:#0e8a97;
+  --accent:#0e8a97; --accent-2:#2f6fe4; --on-accent:#ffffff;
+  --ok:#14915a; --ok-soft:#dcf5e8; --warn:#d9822b; --warn-soft:#fdeedd; --bad:#e04848; --bad-soft:#fde4e4;
+  --g-idle:linear-gradient(135deg,#0e8a97,#2f6fe4);
+  --g-low:linear-gradient(135deg,#16a36a,#0e8a97);
+  --g-mid:linear-gradient(135deg,#f2a33a,#e86a2c);
+  --g-high:linear-gradient(135deg,#ef5a5a,#c2307a);
+  --f-body:"Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:transparent;color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent;padding:4px 4px 32px}
+.app{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
+.brand{display:flex;flex-direction:column;line-height:1.15}
+.brand b{font-size:24px;letter-spacing:-.01em;background:var(--g-idle);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand span{font-size:13px;color:var(--muted)}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:0;background:var(--surface);color:var(--accent);box-shadow:0 2px 8px -3px rgba(16,48,58,.35);display:grid;place-items:center;cursor:pointer;flex:none}
+.icon-btn svg{width:20px;height:20px}
+.seg{display:flex;background:var(--field);border-radius:10px;padding:3px;gap:3px}
+.seg label{flex:1;position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;text-align:center;padding:8px 4px;border-radius:8px;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}
+.seg input:checked+span{background:var(--seg-on);color:var(--on-accent);box-shadow:0 2px 6px -2px rgba(14,138,151,.6)}
+.seg input:focus-visible+span{outline:2px solid var(--accent)}
+.seg.big span{padding:10px 4px;font-size:15px}
+.seg.tall span{white-space:normal;line-height:1.2;padding:8px 4px;font-size:13.5px}
+.isup{align-self:flex-start;font-size:13px;font-weight:600;color:var(--accent);background:var(--field);border-radius:8px;padding:5px 10px}
+.seg.tall em{display:block;font-style:normal;font-weight:500;font-size:11.5px;opacity:.75;margin-top:2px}
+.seg.big{background:var(--surface);border:1px solid var(--line)}
+.seg.big input:checked+span{background:var(--g-idle);color:var(--on-accent);box-shadow:0 4px 12px -4px rgba(47,111,228,.6)}
+.result{position:sticky;top:8px;z-index:4;background:var(--g-idle);color:#fff;border-radius:18px;padding:16px 18px 14px;box-shadow:0 10px 24px -12px rgba(16,48,58,.55);display:flex;flex-direction:column;gap:10px;transition:background .3s}
+.result.low{background:var(--g-low)} .result.mid{background:var(--g-mid)} .result.high{background:var(--g-high)}
+.r-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.num{font-family:var(--f-mono);font-weight:600;font-size:44px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.num small{font-size:20px;opacity:.8;margin-left:2px}
+.pill{border-radius:999px;padding:7px 12px;font-size:14px;font-weight:700;white-space:nowrap;background:rgba(255,255,255,.22);color:#fff}
+.pill.high,.pill.mid,.pill.low{background:#fff}
+.pill.high{color:var(--bad)} .pill.mid{color:var(--warn)} .pill.low{color:var(--ok)}
+.bar{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.3)}
+.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:#fff;transition:width .25s}
+.bar b{position:absolute;top:-4px;bottom:-4px;width:2px;background:#fff;opacity:.9}
+.caption{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:rgba(255,255,255,.88)}
+.caption .miss{color:#fff;font-weight:600}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+.list{background:var(--surface);border-radius:18px;border:1px solid #edf1f7;box-shadow:0 6px 18px -12px rgba(16,48,58,.3);overflow:hidden}
+.item{display:flex;flex-direction:column;gap:8px;padding:12px 16px;border-top:1px solid var(--line);transition:box-shadow .2s,background .2s}
+.item:first-child{border-top:0}
+.item.need{box-shadow:inset 4px 0 0 var(--warn);background:#fff8ef}
+.item.need .lbl{color:var(--warn)}
+.item.inline{flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+.lbl{font-size:15px;font-weight:600}
+.lbl small{display:block;font-weight:400;font-size:12.5px;color:var(--muted);margin-top:1px}
+.numin{display:flex;align-items:center;gap:6px;background:var(--field);border-radius:10px;padding:0 12px;flex:none}
+.numin input{font:inherit;font-family:var(--f-mono);font-size:18px;width:72px;border:0;background:transparent;color:var(--ink);padding:9px 0;text-align:right}
+.numin input:focus{outline:none}
+.numin:focus-within{outline:2px solid var(--accent)}
+.numin span{font-size:13px;color:var(--accent);font-weight:600}
+.cores{display:flex;align-items:center;gap:8px}
+.cores .numin input{width:44px;text-align:center}
+.cores .of{color:var(--muted);font-size:14px}
+.pair{display:flex;gap:10px;flex-wrap:wrap}
+.pair>div{flex:1 1 140px;display:flex;flex-direction:column;gap:4px}
+.pair small{color:var(--muted);font-size:12.5px}
+.foot{display:flex;justify-content:center}
+.ghost{background:none;border:0;color:var(--muted);font-size:14px;padding:8px 12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.tabs{display:flex;gap:4px;background:var(--field);border-radius:14px;padding:4px}
+.tabs button{flex:1;border:0;background:none;border-radius:10px;padding:9px 6px;font-weight:700;font-size:15px;color:var(--muted);cursor:pointer;letter-spacing:.01em}
+.tabs button[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 3px 10px -5px rgba(16,48,58,.5)}
+.tool{display:flex;flex-direction:column;gap:14px}
+.lbl .pt{float:right;margin-left:8px;font-style:normal;font-family:var(--f-mono);font-size:13px;font-weight:600;color:var(--accent);background:var(--field);border-radius:8px;padding:2px 8px}
+.code{font-family:var(--f-mono);font-weight:600;font-size:15px;background:rgba(255,255,255,.22);border-radius:8px;padding:2px 8px}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(5,12,15,.45);display:flex;align-items:flex-end;justify-content:center}
+.panel{background:var(--surface);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px 24px;display:flex;flex-direction:column;gap:16px}
+@media (min-width:640px){.sheet{align-items:center}.panel{border-radius:18px}}
+.panel h2{font-size:18px;margin:0}
+.panel h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.panel p,.panel li{font-size:14px;margin:0 0 6px;color:var(--ink)}
+.panel ul{margin:0;padding-left:18px}
+.panel a{color:var(--accent)}
+.ph{display:flex;justify-content:space-between;align-items:center}
+.tbl{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:5px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ver,.note{font-size:12.5px;color:var(--muted)}
+.ver{font-family:var(--f-mono)}
+</style></head><body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b id="brandT">Briganti</b><span id="brandS">Lenf nodu invazyonu riski</span></div>
+    <button class="icon-btn" id="infoBtn" type="button" aria-label="Bilgi ve kaynaklar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="currentColor"/></svg>
+    </button>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Hesaplayıcı">
+    <button type="button" role="tab" id="tab-briganti" data-tool="briganti" aria-controls="tool-briganti" aria-selected="true">Briganti</button>
+    <button type="button" role="tab" id="tab-renal" data-tool="renal" aria-controls="tool-renal" aria-selected="false">R.E.N.A.L.</button>
+  </nav>
+
+  <div class="tool" id="tool-briganti" role="tabpanel" aria-labelledby="tab-briganti">
+  <div class="seg big" role="radiogroup" aria-label="Tanı yolu">
+    <label><input type="radio" name="mode" id="mNoMri" value="2012" checked><span>MR yok</span></label>
+    <label><input type="radio" name="mode" id="mMri" value="2019"><span>MR var</span></label>
+  </div>
+
+  <section class="result" id="result" aria-live="polite">
+    <div class="r-row">
+      <div class="num" id="riskNum">–<small>%</small></div>
+      <div class="pill" id="pill">Değerleri girin</div>
+    </div>
+    <div class="bar" id="bar"><i id="fill" style="width:0"></i><b id="tick"></b></div>
+    <div class="caption"><span id="modelCap"></span><span id="missCap" class="miss"></span></div>
+  </section>
+
+  <form class="list" id="form" novalidate autocomplete="off">
+    <div class="item inline" id="it-psa">
+      <label class="lbl" for="psa">PSA</label>
+      <div class="numin"><input id="psa" type="number" inputmode="decimal" min="0" max="500" step="0.1" placeholder="0,0"><span>ng/mL</span></div>
+    </div>
+    <div class="item" id="it-stage" data-m="2019" hidden>
+      <span class="lbl" id="l-stage">MR'de evre<small>MR raporundaki en ileri bulgu</small></span>
+      <div class="seg tall" role="radiogroup" aria-labelledby="l-stage">
+        <label><input type="radio" name="stage" value="oc"><span>Organa sınırlı<em>cT2</em></span></label>
+        <label><input type="radio" name="stage" value="epe"><span>Kapsül dışı<em>EPE · cT3a</em></span></label>
+        <label><input type="radio" name="stage" value="svi"><span>Seminal vezikül<em>SVİ · cT3b</em></span></label>
+      </div>
+    </div>
+    <div class="item inline" id="it-diam" data-m="2019" hidden>
+      <label class="lbl" for="diam">İndeks lezyon çapı<small>En yüksek PI-RADS'lı lezyonun en büyük çapı</small></label>
+      <div class="numin"><input id="diam" type="number" inputmode="numeric" min="1" max="80" step="1" placeholder="0"><span>mm</span></div>
+    </div>
+    <div class="item" id="it-gg" data-m="2019" hidden>
+      <span class="lbl" id="l-gg">Hedefli biyopsi Gleason<small>MR-hedefli korlardaki en yüksek skor</small></span>
+      <div class="pair">
+        <div><small>Primer</small>
+          <div class="seg" role="radiogroup" aria-label="Primer Gleason">
+            <label><input type="radio" name="tp" value="3"><span>3</span></label>
+            <label><input type="radio" name="tp" value="4"><span>4</span></label>
+            <label><input type="radio" name="tp" value="5"><span>5</span></label>
+          </div></div>
+        <div><small>Sekonder</small>
+          <div class="seg" role="radiogroup" aria-label="Sekonder Gleason">
+            <label><input type="radio" name="ts" value="3"><span>3</span></label>
+            <label><input type="radio" name="ts" value="4"><span>4</span></label>
+            <label><input type="radio" name="ts" value="5"><span>5</span></label>
+          </div></div>
+      </div>
+      <span class="isup" id="tIsup" hidden></span>
+    </div>
+    <div class="item inline" id="it-c19" data-m="2019" hidden>
+      <span class="lbl">Sistematik kor<small>ISUP ≥2 olan / toplam</small></span>
+      <div class="cores">
+        <div class="numin"><input id="cPos" type="number" inputmode="numeric" min="0" max="40" step="1" aria-label="ISUP 2 ve üzeri kor" placeholder="0"></div>
+        <span class="of">/</span>
+        <div class="numin"><input id="cTot" type="number" inputmode="numeric" min="1" max="40" step="1" aria-label="Toplam sistematik kor" placeholder="12"></div>
+      </div>
+    </div>
+    <div class="item" id="it-ct" data-m="2012">
+      <span class="lbl" id="l-ct">Klinik evre (DRM)</span>
+      <div class="seg" role="radiogroup" aria-labelledby="l-ct">
+        <label><input type="radio" name="cT" value="t1"><span>T1c</span></label>
+        <label><input type="radio" name="cT" value="t2"><span>T2</span></label>
+        <label><input type="radio" name="cT" value="t3"><span>T3</span></label>
+      </div>
+    </div>
+    <div class="item" id="it-gl" data-m="2012">
+      <span class="lbl" id="l-gl">Biyopsi Gleason<small>En yüksek dereceli kordaki skor</small></span>
+      <div class="pair">
+        <div><small>Primer</small>
+          <div class="seg" role="radiogroup" aria-label="Primer Gleason">
+            <label><input type="radio" name="bp" value="3"><span>3</span></label>
+            <label><input type="radio" name="bp" value="4"><span>4</span></label>
+            <label><input type="radio" name="bp" value="5"><span>5</span></label>
+          </div></div>
+        <div><small>Sekonder</small>
+          <div class="seg" role="radiogroup" aria-label="Sekonder Gleason">
+            <label><input type="radio" name="bs" value="3"><span>3</span></label>
+            <label><input type="radio" name="bs" value="4"><span>4</span></label>
+            <label><input type="radio" name="bs" value="5"><span>5</span></label>
+          </div></div>
+      </div>
+      <span class="isup" id="bIsup" hidden></span>
+    </div>
+    <div class="item inline" id="it-c12" data-m="2012">
+      <span class="lbl">Pozitif kor<small>kanserli / toplam</small></span>
+      <div class="cores">
+        <div class="numin"><input id="bPos" type="number" inputmode="numeric" min="0" max="40" step="1" aria-label="Kanser içeren kor" placeholder="0"></div>
+        <span class="of">/</span>
+        <div class="numin"><input id="bTot" type="number" inputmode="numeric" min="1" max="40" step="1" aria-label="Toplam kor" placeholder="12"></div>
+      </div>
+    </div>
+  </form>
+  <div class="foot"><button type="button" class="ghost" id="reset">Temizle</button></div>
+  </div>
+
+  <div class="tool" id="tool-renal" role="tabpanel" aria-labelledby="tab-renal" hidden>
+  <section class="result" id="rresult" aria-live="polite">
+    <div class="r-row">
+      <div class="num" id="rNum">–<small>/12</small></div>
+      <div class="pill" id="rPill">Değerleri girin</div>
+    </div>
+    <div class="bar"><i id="rFill" style="width:0"></i></div>
+    <div class="caption"><span id="rCap">Puan 4–12</span><span id="rMiss" class="miss"></span></div>
+  </section>
+  <form class="list" id="rform" novalidate autocomplete="off">
+    <div class="item inline" id="it-rR">
+      <label class="lbl" for="rDiam">R · Tümör çapı<i class="pt" id="ptR" hidden></i><small>Herhangi bir düzlemdeki en büyük çap</small></label>
+      <div class="numin"><input id="rDiam" type="number" inputmode="decimal" min="0.1" max="30" step="0.1" placeholder="0,0"><span>cm</span></div>
+    </div>
+    <div class="item" id="it-rE">
+      <span class="lbl" id="l-rE">E · Ekzofitik oran<i class="pt" id="ptE" hidden></i></span>
+      <div class="seg tall" role="radiogroup" aria-labelledby="l-rE">
+        <label><input type="radio" name="rE" value="1"><span>≥ %50<em>ekzofitik</em></span></label>
+        <label><input type="radio" name="rE" value="2"><span>&lt; %50<em>ekzofitik</em></span></label>
+        <label><input type="radio" name="rE" value="3"><span>Tamamen<em>endofitik</em></span></label>
+      </div>
+    </div>
+    <div class="item" id="it-rN">
+      <span class="lbl" id="l-rN">N · Toplayıcı sisteme / sinüse uzaklık<i class="pt" id="ptN" hidden></i></span>
+      <div class="seg" role="radiogroup" aria-labelledby="l-rN">
+        <label><input type="radio" name="rN" value="1"><span>≥ 7 mm</span></label>
+        <label><input type="radio" name="rN" value="2"><span>4–7 mm</span></label>
+        <label><input type="radio" name="rN" value="3"><span>≤ 4 mm</span></label>
+      </div>
+    </div>
+    <div class="item" id="it-rA">
+      <span class="lbl" id="l-rA">A · Ön / arka<small>Puan eklemez, harf olarak yazılır</small></span>
+      <div class="seg tall" role="radiogroup" aria-labelledby="l-rA">
+        <label><input type="radio" name="rA" value="a"><span>Anterior<em>a</em></span></label>
+        <label><input type="radio" name="rA" value="p"><span>Posterior<em>p</em></span></label>
+        <label><input type="radio" name="rA" value="x"><span>Belirlenemiyor<em>x</em></span></label>
+      </div>
+    </div>
+    <div class="item" id="it-rL">
+      <span class="lbl" id="l-rL">L · Polar çizgilere göre yerleşim<i class="pt" id="ptL" hidden></i></span>
+      <div class="seg tall" role="radiogroup" aria-labelledby="l-rL">
+        <label><input type="radio" name="rL" value="1"><span>Kutupta<em>tamamen çizginin üstü/altı</em></span></label>
+        <label><input type="radio" name="rL" value="2"><span>Çizgiyi geçiyor<em>polar çizgiyi keser</em></span></label>
+        <label><input type="radio" name="rL" value="3"><span>Orta bölge<em>&gt;%50 geçer, orta hat ya da tamamen arada</em></span></label>
+      </div>
+    </div>
+    <div class="item inline" id="it-rH">
+      <span class="lbl" id="l-rH">Hiler<small>Ana renal arter/ven ile temas (h)</small></span>
+      <div class="seg" role="radiogroup" aria-labelledby="l-rH" style="flex:0 0 150px">
+        <label><input type="radio" name="rH" value="0" checked><span>Hayır</span></label>
+        <label><input type="radio" name="rH" value="1"><span>Evet</span></label>
+      </div>
+    </div>
+  </form>
+  <div class="foot"><button type="button" class="ghost" id="rreset">Temizle</button></div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="ph"><h2 id="sheetTitle">Bilgi</h2>
+      <button class="icon-btn" id="closeBtn" type="button" aria-label="Kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div data-info="briganti" class="tool">
+    <div>
+      <h3>Hangi model</h3>
+      <ul>
+        <li><b>MR yok:</b> Briganti 2012. Yalnızca sistematik biyopsi. ePLND eşiği <b>%5</b>.</li>
+        <li><b>MR var:</b> Briganti 2019. mpMR + hedefli + sistematik biyopsi. ePLND eşiği <b>%7</b>.</li>
+        <li>cN0 cM0, klinik olarak lokalize hastalık içindir. PSMA PET ile evrelenmiş hastalar için geçerli değildir.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Girdiler</h3>
+      <ul>
+        <li>MR evresi: rapordaki en ileri bulguyu seçin; EPE ve SVİ birlikteyse "Seminal vezikül".</li>
+        <li>İndeks lezyon: PI-RADS skoru en yüksek olan lezyon. Eşitse en büyüğü, o da eşitse kapsül dışı yayılım gösteren seçilir. Birden çok lezyonun çapları toplanmaz.</li>
+        <li>MR var: kor oranına yalnızca sistematik korlar girer, ISUP ≥2 olanlar sayılır.</li>
+        <li>MR yok: herhangi bir derecede kanser içeren tüm korlar sayılır.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Hesaplama</h3>
+      <div class="tbl"><table id="breakdown"><thead><tr><th>Değişken</th><th class="n">Değer</th><th class="n">β</th><th class="n">Katkı</th></tr></thead><tbody><tr><td colspan="4">Değerler girildiğinde görünür.</td></tr></tbody></table></div>
+      <p class="note" style="margin-top:6px">Risk = 1 / (1 + e<sup>−logit</sup>)</p>
+    </div>
+    <div>
+      <h3>Kaynaklar</h3>
+      <ul id="srcList"></ul>
+    </div>
+    </div>
+    <div data-info="renal" class="tool" hidden>
+    <div>
+      <h3>Puanlama</h3>
+      <div class="tbl"><table>
+        <thead><tr><th></th><th>1 puan</th><th>2 puan</th><th>3 puan</th></tr></thead>
+        <tbody>
+          <tr><td><b>R</b> çap</td><td>≤4 cm</td><td>&gt;4 ve &lt;7 cm</td><td>≥7 cm</td></tr>
+          <tr><td><b>E</b> ekzofitik</td><td>≥%50</td><td>&lt;%50</td><td>Tamamen endofitik</td></tr>
+          <tr><td><b>N</b> uzaklık</td><td>≥7 mm</td><td>&gt;4 ve &lt;7 mm</td><td>≤4 mm</td></tr>
+          <tr><td><b>L</b> yerleşim</td><td>Tamamen polar çizginin üstü/altı</td><td>Polar çizgiyi geçiyor</td><td>&gt;%50 çizgiyi geçiyor, aksiyel orta hattı geçiyor ya da tamamen polar çizgiler arasında</td></tr>
+        </tbody></table></div>
+    </div>
+    <div>
+      <h3>Yazım ve yorum</h3>
+      <ul>
+        <li>Toplam R+E+N+L (4–12) yazılır, ardından A harfi (a / p / x) eklenir. Hiler tümörde sona <b>h</b> gelir. Örnek: <b>8ph</b>.</li>
+        <li>N: tümörün toplayıcı sisteme ya da renal sinüse en yakın uzaklığı.</li>
+        <li>L: polar çizgiler, renal sinüs yağının ya da damarların böbrek kutuplarına en yakın girdiği düzlemlerdir.</li>
+        <li>Karmaşıklık: <b>4–6</b> düşük, <b>7–9</b> orta, <b>10–12</b> yüksek.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Kaynak</h3>
+      <ul><li><a href="https://doi.org/10.1016/j.juro.2009.05.035" target="_blank" rel="noopener">Kutikov A, Uzzo RG. The R.E.N.A.L. nephrometry score. J Urol 2009;182(3):844–853</a></li></ul>
+    </div>
+    </div>
+    <p class="ver" id="ver"></p>
+    <p class="note">Karar destek aracıdır; klinik değerlendirmenin yerini almaz.</p>
+  </div>
+</div>
+
+<script>
+const MODEL_CONFIG = {
+  version: "2.5.0",
+  reviewed: "2026-11-05",
+  m2019: {
+    name: "Briganti 2019",
+    threshold: 7,
+    intercept: -4.5974,
+    beta: { psa: 0.0416, epe: 1.2214, svi: 1.4672, diam: 0.0311, gg3: 1.2032, gg45: 1.8063, pct: 0.0119 }
+  },
+  m2012: {
+    name: "Briganti 2012",
+    threshold: 5,
+    intercept: -5.3240,
+    beta: { psa: 0.0361, cT2: 0.5874, cT3: 1.9924, gp4: 1.2945, gs4: 0.3720, pct: 0.0269 }
+  },
+  sources: [
+    {t:"Gandaglia G ve ark. Eur Urol 2019;75:506–514 (Briganti 2019)", u:"https://doi.org/10.1016/j.eururo.2018.10.012"},
+    {t:"Briganti 2019 katsayıları: Int Braz J Urol 2026;52(4):e20260023, Ek Tablo 1", u:"https://intbrazjurol.com.br/pdf/vol52n04/e20260023.pdf"},
+    {t:"Briganti A ve ark. Eur Urol 2012;61:480–487 (Briganti 2012; Tablo 2 ve Şekil 1)", u:"https://doi.org/10.1016/j.eururo.2011.10.044"},
+    {t:"2012 ve 2019 karşılaştırması: Front Surg 2022;9:829515", u:"https://doi.org/10.3389/fsurg.2022.829515"},
+    {t:"Asya kohortunda dış doğrulama: Front Oncol 2025;15:1583806", u:"https://doi.org/10.3389/fonc.2025.1583806"},
+    {t:"EAU Prostat Kanseri Kılavuzu", u:"https://uroweb.org/guidelines/prostate-cancer"}
+  ]
+};
+
+function risk2019(x, m = MODEL_CONFIG.m2019){
+  const b = m.beta;
+  return finish(m, [
+    ["PSA", x.psa, b.psa, b.psa*x.psa],
+    ["MR: EPE", +(x.stage==="epe"), b.epe, x.stage==="epe"?b.epe:0],
+    ["MR: SVİ", +(x.stage==="svi"), b.svi, x.stage==="svi"?b.svi:0],
+    ["Lezyon çapı (mm)", x.diam, b.diam, b.diam*x.diam],
+    ["ISUP 3", +(x.gg===3), b.gg3, x.gg===3?b.gg3:0],
+    ["ISUP 4–5", +(x.gg>=4), b.gg45, x.gg>=4?b.gg45:0],
+    ["ISUP≥2 kor %", x.pct, b.pct, b.pct*x.pct]
+  ]);
+}
+function risk2012(x, m = MODEL_CONFIG.m2012){
+  const b = m.beta;
+  return finish(m, [
+    ["PSA", x.psa, b.psa, b.psa*x.psa],
+    ["cT2", +(x.cT==="t2"), b.cT2, x.cT==="t2"?b.cT2:0],
+    ["cT3", +(x.cT==="t3"), b.cT3, x.cT==="t3"?b.cT3:0],
+    ["Primer Gleason ≥4", +(x.gp>=4), b.gp4, x.gp>=4?b.gp4:0],
+    ["Sekonder Gleason ≥4", +(x.gs>=4), b.gs4, x.gs>=4?b.gs4:0],
+    ["Pozitif kor %", x.pct, b.pct, b.pct*x.pct]
+  ]);
+}
+function finish(m, terms){
+  const logit = m.intercept + terms.reduce((s,t)=>s+t[3],0);
+  return {risk: 100/(1+Math.exp(-logit)), logit, terms, intercept: m.intercept};
+}
+
+const $ = id => document.getElementById(id);
+const fmt = (n,d=1) => n.toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const radio = n => { const e = document.querySelector(`input[name="${n}"]:checked`); return e ? e.value : null; };
+const num = id => { const v = $(id).value.trim(); return v==="" ? null : Number(v); };
+const SCALE = 40;
+
+function isup(pre){
+  const p = Number(radio(pre+"p")), q = Number(radio(pre+"s")), el = $(pre+"Isup");
+  if (!p || !q){ el.hidden = true; return null; }
+  const sum = p+q, g = sum<=6 ? 1 : sum===7 ? (p===3 ? 2 : 3) : sum===8 ? 4 : 5;
+  el.hidden = false; el.textContent = `Gleason ${p}+${q} = ${sum} · ISUP ${g}`;
+  return g;
+}
+
+function gather(md){
+  const miss = [], bad = [];
+  const x = { psa: num("psa") };
+  if (x.psa===null) miss.push("PSA"); else if (!(x.psa>=0 && x.psa<=500)) bad.push("PSA 0–500 olmalı");
+  let pos, tot;
+  if (md==="2019"){
+    x.stage = radio("stage"); if (!x.stage) miss.push("MR evresi");
+    x.diam = num("diam"); if (x.diam===null) miss.push("lezyon çapı"); else if (!(x.diam>0 && x.diam<=80)) bad.push("Çap 1–80 mm olmalı");
+    const g = isup("t"); x.gg = g; if (!g) miss.push("Gleason");
+    pos = num("cPos"); tot = num("cTot");
+  } else {
+    x.cT = radio("cT"); if (!x.cT) miss.push("klinik evre");
+    x.gp = radio("bp") ? Number(radio("bp")) : null; x.gs = radio("bs") ? Number(radio("bs")) : null;
+    if (!isup("b")) miss.push("Gleason");
+    pos = num("bPos"); tot = num("bTot");
+  }
+  if (pos===null || tot===null) miss.push("kor sayısı");
+  else if (!Number.isInteger(pos) || !Number.isInteger(tot) || tot<1 || pos<0) bad.push("Kor sayıları tam sayı olmalı");
+  else if (pos>tot) bad.push("Pozitif kor toplamdan fazla");
+  else x.pct = pos/tot*100;
+  return {x, miss, bad};
+}
+
+const ROW19 = {"Gleason":"it-gg"};
+const ROW = {"PSA":"it-psa","MR evresi":"it-stage","lezyon çapı":"it-diam","klinik evre":"it-ct","Gleason":"it-gl"};
+let touched = false;
+function markMissing(md, miss){
+  document.querySelectorAll(".item.need").forEach(e=>e.classList.remove("need"));
+  if (!touched) return;
+  miss.forEach(k=>{ const id = k==="kor sayısı" ? (md==="2019"?"it-c19":"it-c12") : (md==="2019" && ROW19[k]) || ROW[k]; if (id) $(id).classList.add("need"); });
+}
+
+function render(){
+  const md = radio("mode");
+  const m = md==="2019" ? MODEL_CONFIG.m2019 : MODEL_CONFIG.m2012;
+  document.querySelectorAll("[data-m]").forEach(el => el.hidden = el.dataset.m !== md);
+  const T = m.threshold;
+  $("tick").style.left = `calc(${T/SCALE*100}% - 1px)`;
+  $("modelCap").textContent = `${m.name} · eşik %${T}`;
+  const {x, miss, bad} = gather(md);
+  markMissing(md, miss);
+  const pill = $("pill"), bar = $("bar");
+  if (miss.length || bad.length){
+    $("riskNum").innerHTML = "–<small>%</small>";
+    $("fill").style.width = "0"; bar.className = "bar"; $("result").className = "result";
+    pill.className = "pill"; pill.textContent = bad.length ? "Değeri kontrol edin" : "Değerleri girin";
+    $("missCap").textContent = bad.length ? bad[0] : (touched ? "Eksik: " + miss.join(", ") : "");
+    $("breakdown").tBodies[0].innerHTML = `<tr><td colspan="4">Değerler girildiğinde görünür.</td></tr>`;
+    return;
+  }
+  const r = md==="2019" ? risk2019(x) : risk2012(x);
+  const rr = Math.round(r.risk*10)/10;
+  const lvl = rr >= T ? "high" : rr > T - 2 ? "mid" : "low";
+  $("riskNum").innerHTML = `${fmt(r.risk)}<small>%</small>`;
+  $("fill").style.width = Math.min(r.risk,SCALE)/SCALE*100 + "%";
+  bar.className = "bar " + lvl; $("result").className = "result " + lvl;
+  pill.className = "pill " + lvl;
+  pill.textContent = lvl==="high" ? "ePLND önerilir" : lvl==="mid" ? "Eşiğe yakın" : "ePLND gerekmez";
+  $("missCap").textContent = "";
+  $("breakdown").tBodies[0].innerHTML =
+    `<tr><td>Sabit terim</td><td class="n">–</td><td class="n">${r.intercept.toFixed(4)}</td><td class="n">${r.intercept.toFixed(3)}</td></tr>` +
+    r.terms.map(t=>`<tr><td>${t[0]}</td><td class="n">${Number.isInteger(t[1])?t[1]:fmt(t[1])}</td><td class="n">${t[2].toFixed(4)}</td><td class="n">${t[3].toFixed(3)}</td></tr>`).join("") +
+    `<tr><td><b>Logit</b></td><td></td><td></td><td class="n"><b>${r.logit.toFixed(3)}</b></td></tr>`;
+}
+
+function renalScore(x){
+  const R = x.d<=4 ? 1 : x.d<7 ? 2 : 3;
+  const total = R + x.E + x.N + x.L;
+  return {R, total, code: `${total}${x.A}${x.h ? "h" : ""}`,
+          lvl: total<=6 ? "low" : total<=9 ? "mid" : "high"};
+}
+let rtouched = false;
+function renderRenal(){
+  const miss = [], bad = [];
+  const d = num("rDiam");
+  if (d===null) miss.push(["çap","it-rR"]); else if (!(d>0 && d<=30)) bad.push("Çap 0,1–30 cm olmalı");
+  const pick = (n,lab,id) => { const v = radio(n); if (v===null) miss.push([lab,id]); return v; };
+  const x = { d, E:+pick("rE","E","it-rE"), N:+pick("rN","N","it-rN"), A:pick("rA","A","it-rA"), L:+pick("rL","L","it-rL"), h: radio("rH")==="1" };
+  $("ptR").hidden = !(d>0 && d<=30); if (d>0) $("ptR").textContent = d<=4 ? 1 : d<7 ? 2 : 3;
+  [["ptE","rE"],["ptN","rN"],["ptL","rL"]].forEach(([el,n])=>{ const v = radio(n); $(el).hidden = !v; if (v) $(el).textContent = v; });
+  document.querySelectorAll("#rform .item.need").forEach(e=>e.classList.remove("need"));
+  if (rtouched) miss.forEach(m=>$(m[1]).classList.add("need"));
+  const pill = $("rPill");
+  if (miss.length || bad.length){
+    $("rNum").innerHTML = "–<small>/12</small>"; $("rFill").style.width = "0";
+    $("rresult").className = "result"; pill.className = "pill";
+    pill.textContent = bad.length ? "Değeri kontrol edin" : "Değerleri girin";
+    $("rCap").textContent = "Puan 4–12";
+    $("rMiss").textContent = bad.length ? bad[0] : (rtouched ? "Eksik: " + miss.map(m=>m[0]).join(", ") : "");
+    return;
+  }
+  const s = renalScore(x);
+  $("rNum").innerHTML = `${s.total}<small>/12</small>`;
+  $("rFill").style.width = (s.total-4)/8*100 + "%";
+  $("rresult").className = "result " + s.lvl; pill.className = "pill " + s.lvl;
+  pill.textContent = s.lvl==="low" ? "Düşük karmaşıklık" : s.lvl==="mid" ? "Orta karmaşıklık" : "Yüksek karmaşıklık";
+  $("rCap").innerHTML = `<span class="code">${s.code}</span> &nbsp;R${s.R} E${x.E} N${x.N} L${x.L}`;
+  $("rMiss").textContent = "";
+}
+
+const TOOLS = { briganti:["Briganti","Lenf nodu invazyonu riski"], renal:["R.E.N.A.L.","Nefrometri skoru"] };
+let tool = "briganti";
+function setTool(t, save=true){
+  if (!TOOLS[t]) t = "briganti";
+  tool = t;
+  for (const k in TOOLS){
+    $("tool-"+k).hidden = k!==t;
+    $("tab-"+k).setAttribute("aria-selected", k===t);
+  }
+  document.querySelectorAll("[data-info]").forEach(el => el.hidden = el.dataset.info !== t);
+  $("brandT").textContent = TOOLS[t][0]; $("brandS").textContent = TOOLS[t][1];
+  if (save){ try { localStorage.setItem("calcTool", t); } catch(e){} }
+}
+
+function openSheet(o){ $("sheet").hidden = !o; (o ? $("closeBtn") : $("infoBtn")).focus(); }
+
+function init(){
+  const c = MODEL_CONFIG;
+  $("srcList").innerHTML = c.sources.map(s=>`<li><a href="${s.u}" target="_blank" rel="noopener">${s.t}</a></li>`).join("");
+  $("ver").textContent = `Sürüm ${c.version} · Son kılavuz kontrolü ${c.reviewed}`;
+  const route = e => { if ($("rform").contains(e.target)){ if (e.type==="input") rtouched = true; renderRenal(); }
+                      else { if (e.type==="input" && e.target.name!=="mode") touched = true; render(); } };
+  document.addEventListener("input", route);
+  document.addEventListener("change", route);
+  $("rform").addEventListener("submit", e=>e.preventDefault());
+  document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click", ()=>setTool(b.dataset.tool)));
+  $("rreset").addEventListener("click", ()=>{ $("rform").reset(); rtouched = false; renderRenal(); $("rDiam").focus(); });
+  let saved = null; try { saved = localStorage.getItem("calcTool"); } catch(e){}
+  const q = new URLSearchParams(location.search).get("t");
+  setTool(q || (location.hash==="#renal" ? "renal" : saved) || "briganti", false);
+  renderRenal();
+  $("form").addEventListener("submit", e=>e.preventDefault());
+  $("infoBtn").addEventListener("click", ()=>openSheet(true));
+  $("closeBtn").addEventListener("click", ()=>openSheet(false));
+  $("sheet").addEventListener("click", e=>{ if (e.target.id==="sheet") openSheet(false); });
+  document.addEventListener("keydown", e=>{ if (e.key==="Escape" && !$("sheet").hidden) openSheet(false); });
+  $("reset").addEventListener("click", ()=>{ $("form").reset(); touched = false; render(); $("psa").focus(); });
+  render();
+}
+init();
+</script>
+</body></html>

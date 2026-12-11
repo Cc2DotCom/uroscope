@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UroScope</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2b9c8e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="UroScope">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="description" content="Üroloji yayınları, EAU/AUA kılavuz özetleri ve klinik hesaplayıcılar.">
+<meta name="claude:search" content="Üroloji alanında PubMed'e her gün eklenen makaleleri toplayan bir okuma uygulaması. Kullanıcı günün öne çıkan makalesini görür, EAU ve AUA kılavuzlarının Türkçe özetlerini okur, günlük akışı konu ve türe göre süzer, nöroloji, psikiyatri, radyoloji gibi dallarla kesişen yayınlara bakar, makaleleri kaydeder ve bir araştırma yardımcısından kaynaklı fikir ve örneklem hesaplı çalışma protokolü taslağı ister. Kenar çubuklu, mobilde alt menülü bir literatür takip uygulaması.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Literata:opsz,wght@7..72,500;7..72,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical and calm, a working reading app for a urologist
+   IDEA: a journal reading room, each scanned day an issue, each paper a contents line that opens like a reprint
+   PICTURE: the live list itself, with topic colour marks and a reprint sheet sliding in from the side
+   COLOUR and TYPE: white desk, ink text, prussian blue for actions, carmine only for new; Hanken Grotesk for the app, Literata for paper titles
+   LAYOUT: sidebar navigation on wide screens, bottom tab bar on phones, list in the middle, detail sheet on the right */
+:root{color-scheme:light dark;--bg:light-dark(#f7f8f5,#14181f);--side:light-dark(#ffffff,#181d26);--card:light-dark(#ffffff,#1b212b);--ink:light-dark(#1f2933,#eef1f5);--mut:light-dark(#6b7684,#a2abb8);--line:light-dark(#e9edf1,#2a313d);--pri:light-dark(#2b9c8e,#6fd1c2);--pri2:light-dark(#7cc6b8,#5fbfae);--pri-soft:light-dark(#e9f6f3,#1c3230);--car:light-dark(#e07a5f,#f0957d);--hov:light-dark(#f2f5f7,#212834);--sh:0 10px 30px light-dark(rgba(31,41,51,.08),rgba(0,0,0,.45));--sh1:0 1px 2px light-dark(rgba(31,41,51,.04),rgba(0,0,0,.3)),0 2px 8px light-dark(rgba(31,41,51,.04),rgba(0,0,0,.25))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100%}
+nav.side{position:sticky;top:0;height:100vh;background:color-mix(in srgb,var(--side) 85%,transparent);backdrop-filter:blur(12px);border-right:1px solid var(--line);padding:22px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;gap:10px;align-items:center;padding:0 8px 18px;font-weight:700;font-size:17px;line-height:1.2}
+.brand svg{width:34px;height:34px;flex:none}
+.nv{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:10px;background:none;font-weight:500;text-align:start}
+.nv:hover{background:var(--hov)}
+.nv[aria-current=page]{background:linear-gradient(90deg,var(--pri-soft),transparent);color:var(--pri);font-weight:600;box-shadow:inset 3px 0 0 var(--pri)}
+.nv .bd{margin-inline-start:auto;font-size:13px;background:var(--car);color:#fff;border-radius:999px;padding:0 8px;font-weight:600}
+.nv .bd:empty{display:none}
+.side .foot{margin-top:auto;font-size:13px;color:var(--mut);padding:8px}
+main>section:not([hidden]){animation:vin .25s ease-out}@keyframes vin{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){main>section{animation:none!important}}
+main{padding:24px clamp(16px,3vw,40px) 96px;max-width:980px;width:100%}
+.vh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font:600 clamp(26px,3.4vw,34px)/1.1 Literata,Georgia,serif;margin:0}
+.sub{color:var(--mut);font-size:15px;margin:4px 0 0}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 0 10px;margin-bottom:6px;scrollbar-width:thin}
+.dp{flex:none;scroll-snap-align:start;min-width:100px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--sh1);text-align:start;position:relative}
+.dp b{display:block;font-size:15px}.dp span{font-size:13px;color:var(--mut)}
+.dp[aria-pressed=true]{border-color:transparent;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff}
+.dp[aria-pressed=true] span{color:rgba(255,255,255,.85)}
+.dp .dot{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--car)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+.st{--c:var(--pri);text-align:start;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--sh1);position:relative;overflow:hidden}
+.st::after{content:'';position:absolute;right:-18px;top:-18px;width:64px;height:64px;border-radius:50%;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.st b{display:block;font-size:26px;font-weight:700;line-height:1.1;color:var(--c);font-variant-numeric:tabular-nums}
+.st span{font-size:13px;color:var(--mut)}
+.st[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 1px var(--c),var(--sh1)}
+@media(max-width:560px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:var(--hov);flex-wrap:wrap}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;min-height:36px;font-size:14px;font-weight:500;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--pri);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{--c:var(--pri);flex:none;display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--c) 22%,var(--line));background:color-mix(in srgb,var(--c) 7%,var(--card));border-radius:999px;padding:5px 13px;min-height:34px;font-size:14px;font-weight:500;transition:background .15s}
+.chip:hover{background:color-mix(in srgb,var(--c) 14%,var(--card))}
+.chip[aria-pressed=true]{background:var(--c);color:#fff;border-color:var(--c)}
+.chip[aria-pressed=true] i{background:#fff!important}
+.chip i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.chip small{color:inherit;opacity:.65}
+.srch{flex:1 1 220px;display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh1);padding:0 12px;background:var(--card);min-height:42px}
+.srch input{border:0;outline:0;background:none;width:100%;font-size:16px;min-height:40px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;font-size:15px;text-decoration:none;color:var(--ink)}
+.btn:hover{background:var(--hov)}
+.btn.p{background:linear-gradient(135deg,var(--pri),var(--pri2));border-color:transparent;color:#fff;box-shadow:0 4px 14px color-mix(in srgb,var(--pri) 35%,transparent)}
+.btn.p:hover{filter:brightness(1.06);background:linear-gradient(135deg,var(--pri),var(--pri2))}
+.btn:disabled{opacity:.45;cursor:default}
+.list{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:4px minmax(0,1fr) auto;gap:14px;padding:14px 8px 14px 12px;background:var(--card);border:1px solid var(--line);border-radius:16px;cursor:pointer;box-shadow:var(--sh1);transition:transform .15s,box-shadow .15s,border-color .15s}
+.row:hover,.row.k{border-color:color-mix(in srgb,var(--pri) 35%,var(--line));box-shadow:var(--sh);transform:translateY(-1px)}
+.row .bar{border-radius:4px;background:var(--line)}
+.row .t{color:var(--ink);font:500 17px/1.35 Literata,Georgia,serif;margin:0 0 4px}
+.row.seen .t{color:var(--mut)}
+.row .m{font-size:13.5px;color:var(--mut);display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center}
+.tag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--pri-soft);color:var(--pri)}
+.tag.oa{background:color-mix(in srgb,#10b981 15%,var(--card));color:light-dark(#047857,#5ee0b0)}
+.btn.oa{background:#10b981;border-color:#10b981;color:#fff}
+.tag.r{background:color-mix(in srgb,var(--car) 14%,var(--card));color:var(--car)}
+.ib{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:10px;background:none;color:var(--mut)}
+.ib:hover{background:var(--line);color:var(--ink)}
+.ib.on{color:var(--car)}.ib.on svg{fill:currentColor}
+.sk{height:78px;border-radius:16px;background:linear-gradient(90deg,var(--hov),var(--line),var(--hov));background-size:200% 100%;opacity:.6}
+.empty{padding:40px 16px;text-align:center;color:var(--mut)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.err{color:var(--car)}
+.more{display:flex;justify-content:center;padding:18px}
+.count{font-size:14px;color:var(--mut)}
+.scrim{position:fixed;inset:0;background:rgba(30,45,70,.25);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+.sheet{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--card);border-radius:20px 0 0 20px;box-shadow:var(--sh);transform:translateX(102%);transition:transform .25s ease;z-index:31;display:flex;flex-direction:column}
+body.open .scrim{opacity:1;pointer-events:auto}body.open .sheet{transform:none}
+.sh-h{display:flex;align-items:center;gap:4px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.sh-h .sp{flex:1}
+.sh-b{overflow-y:auto;padding:20px 24px 40px}
+.sh-b h2{font:600 22px/1.3 Literata,Georgia,serif;margin:8px 0 10px}
+.au{font-size:14px;color:var(--mut);margin-bottom:14px}
+.abs{white-space:pre-line;font-size:15.5px;line-height:1.6}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.ai{white-space:pre-wrap;background:linear-gradient(135deg,var(--pri-soft),color-mix(in srgb,var(--pri2) 10%,var(--card)));border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.6;margin:12px 0}
+.ai a,.msg a{color:var(--pri)}
+.lbl{font-size:13px;font-weight:600;color:var(--mut);margin:20px 0 6px}
+textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);font-size:16px;resize:vertical}
+.rel a{display:block;padding:8px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font-family:Literata,Georgia,serif;font-size:15px}
+.rel a:hover{color:var(--pri)}
+.chat{display:flex;flex-direction:column;gap:14px;margin-bottom:16px}
+.msg{max-width:100%;white-space:pre-wrap;line-height:1.6;font-size:15.5px}
+.msg.u{align-self:flex-end;background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;padding:10px 14px;border-radius:14px 14px 4px 14px;max-width:85%}
+.msg.a{background:var(--card);border:1px solid var(--line);box-shadow:var(--sh1);padding:14px 16px;border-radius:14px 14px 14px 4px}
+.composer{position:sticky;bottom:12px;display:flex;gap:8px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:var(--sh)}
+.composer textarea{border:0;background:none;min-height:44px;max-height:180px;resize:none;padding:10px}
+.sug{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.sug .chip{flex:0 1 auto;white-space:normal;text-align:start}
+.ins{display:none}
+.note{font-size:14px;color:var(--mut);background:color-mix(in srgb,#ffd166 16%,var(--card));border:1px solid color-mix(in srgb,#ffd166 40%,var(--line));border-radius:12px;padding:10px 14px;margin:0 0 14px}
+.gl{display:grid;gap:12px}
+.gc{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--sh1);overflow:hidden}
+.gc>summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:center;padding:14px 16px}
+.gc>summary::-webkit-details-marker{display:none}
+.gc .org{flex:none;font-size:12px;font-weight:700;padding:3px 9px;border-radius:8px;color:#fff}
+.gc .gt{font:600 17px/1.3 Literata,Georgia,serif;flex:1}
+.gs{margin:0 0 12px}.gs h4{margin:0 0 4px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--pri)}.gs ul{margin:0;padding-left:18px}.gs li{margin:2px 0;line-height:1.45}.sg{font-style:normal;font-size:11px;font-weight:700;padding:0 5px;border-radius:5px;margin-left:2px}.sg-G{background:#dcfce7;color:#166534}.sg-Z{background:#fef3c7;color:#92400e}.sg-O{background:#e0f2fe;color:#075985}
+.gc .yr{font-size:13px;color:var(--mut);white-space:nowrap}
+.gc .nw{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,#ffd166 35%,var(--card));color:light-dark(#8a5a00,#ffd98a);white-space:nowrap}
+.gb{padding:0 18px 16px 18px;border-top:1px solid var(--line)}
+.gb ul{margin:10px 0;padding-inline-start:20px;line-height:1.6;font-size:15.5px}
+.gb li{margin-bottom:6px}
+.gb .nwbox{background:color-mix(in srgb,#ffd166 14%,var(--card));border-radius:12px;padding:6px 14px;margin-top:8px}
+.gb .nwbox b{font-size:14px}
+mark{background:color-mix(in srgb,#ffd166 55%,transparent);color:inherit;border-radius:3px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 14px}
+.fl select{font-weight:400;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)}
+.proto{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--sh1);line-height:1.65;font-size:15.5px;margin-top:14px}
+.proto a{color:var(--pri)}
+.msg .acts{margin:10px 0 0}
+details.how{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:-8px 0 18px;font-size:14.5px}
+details.how summary{cursor:pointer;font-weight:600;color:var(--pri)}
+details.how ol{margin:8px 0 0;padding-inline-start:20px;color:var(--mut)}
+.setc{max-width:620px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--sh1)}
+.fl{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px;margin-top:14px}
+.fl input{font-weight:400;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.req{border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0;background:var(--bg)}
+.req .to{font-size:14px;margin-bottom:8px;overflow-wrap:anywhere}
+.req textarea{min-height:220px;font-size:14.5px}
+.mtop{display:none}
+.hero{position:relative;border-radius:22px;padding:2px;background:linear-gradient(135deg,#a8dccf,#bcd3f2,#f6cdbf);box-shadow:var(--sh);margin-bottom:22px}
+.hero-in{background:var(--card);border-radius:20px;padding:clamp(18px,3vw,30px)}
+.hero h2{font:600 clamp(22px,2.8vw,30px)/1.25 Literata,Georgia,serif;margin:10px 0 8px;text-wrap:balance}
+.hero .why{background:color-mix(in srgb,#ffd166 22%,var(--card));border-radius:12px;padding:10px 14px;font-size:15px;margin:12px 0}
+.hero .abs{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
+.hero.full .abs{display:block}
+.sec{display:flex;align-items:baseline;gap:10px;margin:22px 0 10px}.sec h3{margin:0;font-size:18px}
+.branches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.br{--c:var(--pri);text-align:start;border:1px solid color-mix(in srgb,var(--c) 25%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--c) 12%,var(--card)),var(--card) 70%);border-radius:16px;padding:12px 14px;min-height:72px;box-shadow:var(--sh1);transition:transform .15s}
+.br:hover{transform:translateY(-2px)}
+.br b{display:block;font-size:15px;color:color-mix(in srgb,var(--c) 75%,var(--ink))}.br span{font-size:12.5px;color:var(--mut);line-height:1.3;display:block;margin-top:2px}
+.br[aria-pressed=true]{background:var(--c);border-color:var(--c)}.br[aria-pressed=true] b,.br[aria-pressed=true] span{color:#fff}
+.bl{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;color:#fff}
+@media(prefers-reduced-motion:no-preference){section:not([hidden]){animation:fin .25s ease}@keyframes fin{from{opacity:0;transform:translateY(6px)}}}
+.ng{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);padding:14px 12px 4px}.ng:empty{padding:6px 0;border-top:1px solid var(--line);margin-top:8px}
+.mt{font-weight:700;font-size:17px}
+.ln{min-height:calc(100vh - 40px);display:flex;flex-direction:column;justify-content:center;max-width:980px;margin:0 auto;padding:12px 0 24px}
+.ln-top{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;position:absolute;top:18px;left:clamp(16px,4vw,40px);right:clamp(16px,4vw,40px)}.ln-top svg{width:34px;height:34px}
+.ln-hi{margin:0 0 26px;text-align:center}.ln-hi h1{margin:0;font:600 clamp(30px,4.4vw,44px)/1.15 Literata,Georgia,serif}.ln-hi .sub{margin-top:6px;font-size:17px}
+.hm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.hc{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:14px;text-align:start;border:1px solid var(--line);border-radius:26px;padding:26px 24px;min-height:280px;color:var(--ink);box-shadow:var(--sh1);transition:transform .18s,box-shadow .18s}
+.hc:hover{transform:translateY(-3px);box-shadow:var(--sh)}.hc:active{transform:scale(.98)}
+.ht{display:flex;flex-direction:column;gap:6px;flex:1}.hc b{font:600 26px/1.15 Literata,Georgia,serif}.hc .hd{color:var(--mut);font-size:15px}
+.hc .hk{font-size:13px;font-weight:600;color:var(--pri);background:var(--card);border-radius:999px;padding:4px 12px}
+.hc .go{position:absolute;right:22px;bottom:24px;width:22px;height:22px;color:var(--mut)}
+.hic{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;background:var(--card);color:var(--pri);box-shadow:var(--sh1)}.hic .i{width:28px;height:28px}
+.hc{background:var(--card)}.hc-a{--ac:#2b9c8e;--acs:#e9f6f3}.hc-b{--ac:#4a7fd6;--acs:#ecf2fc}.hc-c{--ac:#e07a5f;--acs:#fdf0ec}
+.hc .hic{background:light-dark(var(--acs),color-mix(in srgb,var(--ac) 18%,var(--card)));color:var(--ac);box-shadow:none}.hc .hk{color:var(--ac);background:light-dark(var(--acs),color-mix(in srgb,var(--ac) 15%,var(--card)))}.hc:hover{border-color:color-mix(in srgb,var(--ac) 35%,var(--line))}.hc:hover .go{color:var(--ac);transform:translateX(3px)}.hc .go{transition:transform .2s,color .2s}
+body[data-sec=home] nav.side,body[data-sec=home] nav.tabs,body[data-sec=home] .mtop{display:none!important}
+body[data-sec=home] .app{grid-template-columns:minmax(0,1fr)}
+body[data-sec=gl] nav.tabs,body[data-sec=calc] nav.tabs{display:none!important}
+.nv.back{color:var(--mut);margin-bottom:4px}
+@media(max-width:760px){.hm{grid-template-columns:1fr;gap:14px}.hc{min-height:0;display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:16px;row-gap:10px;padding:22px 20px;border-radius:22px}.hc .hk{grid-column:2;justify-self:start}.hc b{font-size:23px}.hic{width:52px;height:52px}.ln{min-height:calc(100vh - 32px);justify-content:center;padding-top:64px}.ln-top{top:14px}.ln-hi{text-align:left}}
+@media(max-width:900px){body[data-sec=gl] main,body[data-sec=calc] main,body[data-sec=home] main{padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
+.trbar{display:flex;align-items:center;gap:10px;margin:6px 0 -4px}.trbar .chip{font-size:13px}
+.ios{text-align:center;color:var(--mut);font-size:14px;margin-top:18px}
+nav.tabs{display:none}
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr)}nav.side{display:none}
+.mtop{display:flex;align-items:center;gap:4px;margin:-4px 0 14px}
+main{padding:16px 16px calc(96px + env(safe-area-inset-bottom))}
+nav.tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;min-height:56px;font-size:12px;color:var(--mut);position:relative}
+nav.tabs button[aria-current=page]{color:var(--pri);font-weight:600}
+nav.tabs .bd{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;border-radius:8px;background:var(--car);color:#fff;font-size:10px;line-height:16px;padding:0 4px}
+nav.tabs .bd:empty{display:none}
+.composer{bottom:calc(68px + env(safe-area-inset-bottom))}
+.sh-b{padding:16px 18px 40px}
+}
+@media(prefers-reduced-motion:reduce){.sheet,.scrim{transition:none}}
+@media(prefers-reduced-motion:no-preference){.sk{animation:shm 1.2s linear infinite}@keyframes shm{to{background-position:-200% 0}}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-feed" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/></symbol>
+<symbol id="i-arc" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+<symbol id="i-ai" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+<symbol id="i-dn" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+<symbol id="i-lib" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10M9 21V10M15 21V10M19 21V10M2 10l10-6 10 6z"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
+<symbol id="i-x2" viewBox="0 0 24 24"><circle cx="8" cy="12" r="5"/><circle cx="16" cy="12" r="5"/></symbol>
+<symbol id="i-lab" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10"/></symbol><symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M12 11h0M15 11h1M8 15h2M12 15h0M15 15h1M8 18h2M12 18h4"/></symbol><symbol id="i-paper" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></symbol>
+<symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+<div class="app" id="app">
+<nav class="side" aria-label="Ana menü">
+<div class="brand"><svg viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b9c8e"/><stop offset="1" stop-color="#7cc6b8"/></linearGradient></defs><rect width="34" height="34" rx="10" fill="url(#lg)"/><path d="M10 9v9a7 7 0 0 0 14 0V9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="24" cy="25" r="3" fill="#ffd166"/></svg>UroScope</div>
+<button class="nv back" data-v="home"><svg class="i"><use href="#i-home"/></svg>Ana sayfa</button>
+<div class="ng" data-s="art">Makaleler</div>
+<button class="nv" data-s="art" data-v="today"><svg class="i"><use href="#i-star"/></svg>Günün makalesi</button>
+<button class="nv" data-s="art" data-v="feed"><svg class="i"><use href="#i-feed"/></svg>Günlük akış<span class="bd" id="bdFeed"></span></button>
+<button class="nv" data-s="art" data-v="x"><svg class="i"><use href="#i-x2"/></svg>Disiplinlerarası</button>
+<button class="nv" data-s="art" data-v="arc"><svg class="i"><use href="#i-arc"/></svg>Arşiv ve arama</button>
+<button class="nv" data-s="art" data-v="study"><svg class="i"><use href="#i-lab"/></svg>Çalışma tasarla</button>
+<button class="nv" data-s="art" data-v="saved"><svg class="i"><use href="#i-save"/></svg>Kaydedilenler<span class="bd" id="bdSaved" style="background:var(--mut)"></span></button>
+<button class="nv" data-s="art" data-v="ask"><svg class="i"><use href="#i-ai"/></svg>Araştırma yardımcısı</button>
+<div class="ng" data-s="gl">Kılavuzlar</div>
+<button class="nv" data-s="gl" data-v="gl"><svg class="i"><use href="#i-book"/></svg>Kılavuzlar</button>
+<div class="ng" data-s="calc">Hesaplayıcılar</div>
+<button class="nv" data-s="calc" data-v="calc"><svg class="i"><use href="#i-calc"/></svg>Hesaplayıcılar</button>
+<div class="ng"></div>
+<button class="nv" data-v="set"><svg class="i"><use href="#i-set"/></svg>Ayarlar</button>
+<button class="btn ins" id="install" style="margin-top:16px">Masaüstüne kur</button>
+<div class="foot">Kaynak: PubMed ve SciSpace. Ücretsiz tam metinler PubMed Central'dan. Yeni makaleler her sabah 07:40'ta eklenir.<br>Her gün bir makale öne çıkarılır.<br>Kısayollar: j / k gezin, Enter aç, s kaydet, Esc kapat.</div>
+</nav>
+<main id="main">
+<div class="mtop"><button class="ib" data-v="home" aria-label="Ana sayfa"><svg class="i"><use href="#i-home"/></svg></button><b class="mt" id="mTitle">Makaleler</b><span style="flex:1"></span><button class="ib" data-s="art" data-v="saved" aria-label="Kaydedilenler"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" data-s="art" data-v="study" aria-label="Çalışma tasarla"><svg class="i"><use href="#i-lab"/></svg></button><button class="ib" data-v="set" aria-label="Ayarlar"><svg class="i"><use href="#i-set"/></svg></button></div>
+<section id="v-home" hidden>
+<div class="ln">
+<div class="ln-top"><svg viewBox="0 0 34 34" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b9c8e"/><stop offset="1" stop-color="#7cc6b8"/></linearGradient></defs><rect width="34" height="34" rx="10" fill="url(#lg2)"/><path d="M10 9v9a7 7 0 0 0 14 0V9" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="24" cy="25" r="3" fill="#ffd166"/></svg><span>UroScope</span><span style="flex:1"></span><button class="ib" data-v="set" aria-label="Ayarlar"><svg class="i"><use href="#i-set"/></svg></button></div>
+<div class="hm">
+<button class="hc hc-a" data-v="today"><span class="hic"><svg class="i"><use href="#i-paper"/></svg></span><span class="ht"><b>Makaleler</b><span class="hd">Günün makalesi · akış · dallar · arşiv · yardımcı</span></span><span class="hk" id="hmArt">…</span><svg class="i go"><use href="#i-send"/></svg></button>
+<button class="hc hc-b" data-v="gl"><span class="hic"><svg class="i"><use href="#i-book"/></svg></span><span class="ht"><b>Kılavuzlar</b><span class="hd">EAU 2026 ve AUA özetleri</span></span><span class="hk">28 kılavuz</span><svg class="i go"><use href="#i-send"/></svg></button>
+<button class="hc hc-c" data-v="calc"><span class="hic"><svg class="i"><use href="#i-calc"/></svg></span><span class="ht"><b>Hesaplayıcılar</b><span class="hd">Briganti 2012/2019 · R.E.N.A.L.</span></span><span class="hk">2 araç</span><svg class="i go"><use href="#i-send"/></svg></button>
+</div>
+<p class="ios" id="iosHint" hidden>iPhone/iPad: Safari'de <b>Paylaş</b> → <b>Ana Ekrana Ekle</b> ile uygulama olarak kur.</p>
+</div>
+</section>
+<section id="v-calc" hidden>
+<div class="vh"><div><h1>Hesaplayıcılar</h1><p class="sub">Briganti lenf nodu invazyonu riski ve R.E.N.A.L. nefrometri skoru</p></div><a class="btn" href="hesap.html" target="_blank" rel="noopener"><svg class="i"><use href="#i-ext"/></svg>Ayrı pencerede aç</a></div>
+<iframe id="calcF" title="Briganti ve R.E.N.A.L. hesaplayıcı" style="width:100%;max-width:600px;height:calc(100vh - 170px);min-height:560px;border:0;display:block;background:transparent"></iframe>
+</section>
+<section id="v-today" hidden>
+<div class="vh"><div><h1>Günün makalesi</h1><p class="sub" id="tdSub">Yükleniyor…</p></div></div>
+<details class="how"><summary>Günün makalesi nasıl seçiliyor?</summary><ol><li>Her sabah 07:40'ta önceki gün PubMed'e eklenen tüm üroloji makaleleri taranır.</li><li>Adaylar randomize kontrollü çalışmalar, meta-analizler ve önde gelen üroloji dergilerindeki (Eur Urol, J Urol, BJU Int, World J Urol…) makalelerdir.</li><li>Bu adayların özetleri okunur. Klinik önemi, yöntem kalitesi ve araştırma fikri verme potansiyeli en yüksek olan, ürolojiyle doğrudan ilgili makale seçilir ve neden seçildiği yazılır.</li><li>Seçim yapılamayan günlerde uygulama sırayla üroloji dergisindeki meta-analizi, sonra RKÇ'yi, sonra ilk makaleyi gösterir.</li></ol></details>
+<article class="hero" id="hero"><div class="sk" style="height:220px"></div></article>
+<div class="sec"><h3>Farklı bir daldan</h3><span class="count" id="xpickLbl"></span></div>
+<div class="list" id="xpick"></div>
+<div class="sec"><h3>Önceki günlerin seçimleri</h3></div>
+<div class="list" id="prevPicks"></div>
+</section>
+<section id="v-x" hidden>
+<div class="vh"><div><h1>Disiplinlerarası</h1><p class="sub">Ürolojiyle kesişen diğer dallardan yeni yayınlar. Başka bir dalın yöntemi çoğu zaman en iyi araştırma fikrini verir.</p></div><button class="btn" id="xIdeas"><svg class="i"><use href="#i-ai"/></svg>Bu daldan fikir çıkar</button></div>
+<div class="branches" id="xBr"></div>
+<div class="tools"><div class="seg" id="xPer"></div><span class="count" id="xcount"></span></div>
+<div class="list" id="xlist"></div>
+<div class="more"><button class="btn" id="xMore" hidden>Daha fazla yükle</button></div>
+</section>
+<section id="v-feed" hidden>
+<div class="vh"><div><h1>Günlük akış</h1><p class="sub" id="feedSub">Kayıtlı taramalar yükleniyor…</p></div><button class="btn" id="dayIdeas"><svg class="i"><use href="#i-ai"/></svg>Bu günden fikir çıkar</button></div>
+<div class="days" id="days" aria-label="Günler"></div>
+<div class="stats" id="kseg"></div>
+<div class="tools"><label class="srch"><svg class="i"><use href="#i-arc"/></svg><input type="search" id="fq" placeholder="Bu günde ara: başlık, dergi, özet"></label></div>
+<div class="chips" id="topics"></div>
+<p class="count" id="fcount"></p>
+<div class="list" id="flist"></div>
+</section>
+<section id="v-arc" hidden>
+<div class="vh"><div><h1>Arşiv ve arama</h1><p class="sub">Son 3 yılda PubMed ve SciSpace'teki üroloji makaleleri</p></div></div>
+<div class="tools"><label class="srch"><svg class="i"><use href="#i-arc"/></svg><input type="search" id="aq" placeholder="Anahtar kelime, ör. PSMA PET, HoLEP, BCG"></label><button class="btn p" id="aGo">Ara</button></div>
+<div class="tools"><div class="seg" id="srcSeg"><button data-s="pm" aria-pressed="true">PubMed</button><button data-s="ss" aria-pressed="false">SciSpace</button></div><div class="seg" id="perSeg"></div></div>
+<div class="tools"><div class="chips" id="aTopics"></div></div>
+<div class="tools"><div class="chips" id="aTypes"></div><label class="chip" style="cursor:pointer"><input type="checkbox" id="aCore" style="margin:0"> Sadece üroloji dergileri</label><label class="chip" style="cursor:pointer;--c:#10b981"><input type="checkbox" id="aOA" style="margin:0"> Sadece ücretsiz tam metin</label></div>
+<p class="count" id="acount"></p>
+<div class="list" id="alist"></div>
+<div class="more"><button class="btn" id="aMore" hidden>Daha fazla yükle</button></div>
+</section>
+<section id="v-gl" hidden>
+<div class="vh"><div><h1>Kılavuzlar</h1><p class="sub">EAU ve AUA kılavuzlarının kısa Türkçe özetleri ve son sürümdeki yenilikler</p></div></div>
+<p class="note">(G) güçlü · (Z) zayıf öneri · (O) orta</p>
+<div class="tools"><div class="seg" id="glOrg"><button data-o="" aria-pressed="true">Tümü</button><button data-o="EAU" aria-pressed="false">EAU</button><button data-o="AUA" aria-pressed="false">AUA</button></div><label class="srch"><svg class="i"><use href="#i-arc"/></svg><input type="search" id="glq" placeholder="Kılavuzlarda ara: BCG, PSMA, HoLEP…"></label></div>
+<div class="chips" id="glTop" style="margin-bottom:12px"></div>
+<div class="gl" id="glList"></div>
+</section>
+<section id="v-study" hidden>
+<div class="vh"><div><h1>Çalışma tasarla</h1><p class="sub">Bir fikri, etik kurula götürülebilecek bir protokol taslağına çevirir: araştırma sorusu, hipotez, tasarım, sonlanımlar, örneklem hesabı, fizibilite ve hedef dergiler.</p></div></div>
+<div class="setc" style="max-width:none">
+<label class="fl">Araştırma fikrin<textarea id="stIdea" rows="4" placeholder="ör. HoLEP sonrası erken dönem stres inkontinansında pelvik taban egzersizinin etkisi"></textarea></label>
+<div class="grid3">
+<label class="fl">Tercih ettiğin tasarım<select id="stType"><option value="">Yardımcı önersin</option><option>Retrospektif kohort</option><option>Prospektif kohort</option><option>Randomize kontrollü çalışma</option><option>Kesitsel çalışma</option><option>Vaka-kontrol</option><option>Sistematik derleme / meta-analiz</option><option>Tanısal doğruluk çalışması</option></select></label>
+<label class="fl">Merkez<select id="stCenter"><option>Tek merkez</option><option>Çok merkezli</option></select></label>
+<label class="fl">Yıllık uygun hasta sayısı (yaklaşık)<input id="stN" inputmode="numeric" placeholder="ör. 120"></label>
+<label class="fl">Süre<select id="stDur"><option>6 ay</option><option selected>12 ay</option><option>24 ay</option></select></label>
+</div>
+<div class="acts"><button class="btn p" id="stGo"><svg class="i"><use href="#i-lab"/></svg>Protokol taslağı oluştur</button><span class="count">Yardımcı önce PubMed'de benzer çalışmaları arar, örneklem büyüklüğünü hesaplayıcıyla bulur.</span></div>
+</div>
+<div id="stOut"></div>
+<div class="sec"><h3>Kaydettiğin taslaklar</h3></div>
+<div class="list" id="stList"></div>
+</section>
+<section id="v-saved" hidden>
+<div class="vh"><div><h1>Kaydedilenler</h1><p class="sub">Kaydettiğin makaleler ve notların, tüm cihazlarında</p></div><button class="btn" id="savedIdeas"><svg class="i"><use href="#i-ai"/></svg>Bunlardan fikir çıkar</button></div>
+<div class="list" id="slist"></div>
+</section>
+<section id="v-ask" hidden>
+<div class="vh"><div><h1>Araştırma yardımcısı</h1><p class="sub">PubMed'i tarar, bulguları özetler, boşlukları ve araştırma fikirlerini kaynaklarıyla verir</p></div><button class="btn" id="newChat">Yeni sohbet</button></div>
+<div class="sug" id="sug"></div>
+<div class="chat" id="chat" aria-live="polite"></div>
+<form class="composer" id="cform"><textarea id="cin" rows="1" placeholder="Konunu ya da sorunu yaz…"></textarea><button class="btn p" id="csend" aria-label="Gönder"><svg class="i"><use href="#i-send"/></svg></button></form>
+</section>
+<section id="v-set" hidden>
+<div class="vh"><div><h1>Ayarlar</h1><p class="sub">Kurum erişimi ve yazarlara gönderilecek isteklerde kullanılacak bilgiler. Yalnızca sen görürsün.</p></div></div>
+<div class="setc">
+<label class="fl">Kurum kütüphanesi proxy öneki<input id="pProxy" type="url" placeholder="https://ezproxy.kurumun.edu.tr/login?url=" autocomplete="off"></label>
+<p class="count">Kütüphanenin uzaktan erişim (EZproxy vb.) adresinin başı. Kütüphane sitesinde "uzaktan erişim" bölümünde yazar ya da kütüphaneden öğrenebilirsin. Ayarlandığında her makalede "Kurum erişimiyle aç" butonu çıkar ve makale kurum girişinle açılır.</p>
+<label class="fl">Adın ve unvanın<input id="pName" placeholder="ör. Dr. Çınar …" autocomplete="name"></label>
+<label class="fl">Kurumun ve bölümün<input id="pInst" placeholder="ör. … Üniversitesi Tıp Fakültesi, Üroloji AD" autocomplete="organization"></label>
+<label class="fl">Anthropic API anahtarı (yapay zekâ özellikleri için; yalnızca bu cihazda saklanır)<input id="pKey" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
+<label class="fl" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" id="pTr" style="width:auto"> Makaleleri Türkçe göster (başlık ve özet yapay zekâ ile çevrilir)</label>
+<div class="acts"><button class="btn p" id="pSave">Kaydet</button><a class="btn" id="pTest" target="_blank" rel="noopener" hidden>Proxy'yi örnek makaleyle dene</a><span class="count" id="pMsg"></span></div>
+</div>
+</section>
+</main>
+</div>
+<nav class="tabs" aria-label="Makaleler menüsü">
+<button data-v="today"><svg class="i"><use href="#i-star"/></svg>Bugün</button>
+<button data-v="feed"><svg class="i"><use href="#i-feed"/></svg>Akış<span class="bd" id="bdFeedM"></span></button>
+<button data-v="x"><svg class="i"><use href="#i-x2"/></svg>Dallar</button>
+<button data-v="arc"><svg class="i"><use href="#i-arc"/></svg>Arşiv</button>
+<button data-v="ask"><svg class="i"><use href="#i-ai"/></svg>Yardımcı</button>
+</nav>
+<div class="scrim" id="scrim"></div>
+<aside class="sheet" id="sheet" aria-label="Makale ayrıntısı" aria-hidden="true">
+<div class="sh-h"><button class="ib" id="shPrev" aria-label="Önceki makale"><svg class="i"><use href="#i-up"/></svg></button><button class="ib" id="shNext" aria-label="Sonraki makale"><svg class="i"><use href="#i-dn"/></svg></button><span class="sp"></span><button class="ib" id="shSave" aria-label="Kaydet"><svg class="i"><use href="#i-save"/></svg></button><button class="ib" id="shClose" aria-label="Kapat"><svg class="i"><use href="#i-x"/></svg></button></div>
+<div class="sh-b" id="shBody"></div>
+</aside>
+<script src="standalone.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=(d,s='/')=>d.getFullYear()+s+pad(d.getMonth()+1)+s+pad(d.getDate());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+const dOf=id=>{const[y,m,d]=id.split('-').map(Number);return new Date(y,m-1,d)};
+const ls={get(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch(e){return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const BASE='("Urologic Diseases"[mh] OR "Urologic Surgical Procedures"[mh] OR "Urology"[mh] OR urolog*[tiab] OR urolog*[ta] OR prostate[tiab] OR "bladder cancer"[tiab] OR urothelial[tiab] OR "renal cell carcinoma"[tiab] OR nephrolithiasis[tiab] OR urolithiasis[tiab] OR "urinary incontinence"[tiab] OR "erectile dysfunction"[tiab] OR "overactive bladder"[tiab] OR "testicular cancer"[tiab])';
+const CORE='("J Urol"[ta] OR "Eur Urol"[ta] OR "BJU Int"[ta] OR "Urology"[ta] OR "World J Urol"[ta] OR "Eur Urol Oncol"[ta] OR "Eur Urol Focus"[ta] OR "J Endourol"[ta])';
+const TOP=[
+['pros','Prostat','#5b9cf5',/prostat|psma|\bpsa\b/i,'(prostate[tiab] OR prostatic[tiab] OR "Prostatic Diseases"[mh])','prostate'],
+['mes','Mesane','#f5b041',/bladder|urothel|cystectom|nmibc|\bbcg\b/i,'(bladder[tiab] OR urothelial[tiab] OR "Urinary Bladder Diseases"[mh])','bladder'],
+['bob','Böbrek tümörleri','#a78bfa',/renal cell|kidney cancer|renal mass|renal tumou?r|nephrectom|upper tract urothel/i,'("Kidney Neoplasms"[mh] OR "renal cell carcinoma"[tiab] OR "renal mass"[tiab] OR "upper tract urothelial"[tiab])','kidney cancer'],
+['tas','Taş hastalığı','#34d399',/stone|lithiasis|ureteroscop|lithotrip|\bpcnl\b|nephrolithot/i,'(Urolithiasis[mh] OR nephrolithiasis[tiab] OR urolithiasis[tiab] OR "kidney stone"[tiab] OR "kidney stones"[tiab] OR ureteroscopy[tiab])','kidney stones'],
+['fon','İnkontinans ve AÜSS','#f47a90',/incontinen|overactive|\bluts\b|lower urinary tract|benign prostatic|\bbph\b|nocturia|holep|neurogenic/i,'("Urinary Incontinence"[mh] OR incontinence[tiab] OR "overactive bladder"[tiab] OR "lower urinary tract symptoms"[tiab] OR "benign prostatic hyperplasia"[tiab])','urinary incontinence LUTS'],
+['and','Androloji','#38bdf8',/erectile|infertil|hypogonad|testosterone|peyronie|varicocel|sperm/i,'("Erectile Dysfunction"[mh] OR "erectile dysfunction"[tiab] OR "Infertility, Male"[mh] OR "male infertility"[tiab] OR hypogonadism[tiab])','andrology'],
+['tes','Testis ve penis','#fb923c',/testic|germ cell|penile/i,'("Testicular Neoplasms"[mh] OR "testicular cancer"[tiab] OR "germ cell tumor"[tiab] OR "Penile Neoplasms"[mh] OR "penile cancer"[tiab])','testicular penile cancer'],
+['ped','Pediatrik','#f472b6',/child|pediatric|paediatric|infant|hypospad|vesicoureteral|cryptorch/i,'("pediatric urology"[tiab] OR "paediatric urology"[tiab] OR "J Pediatr Urol"[ta] OR hypospadias[tiab] OR "vesicoureteral reflux"[tiab] OR cryptorchidism[tiab])','pediatric urology'],
+['rob','Robotik','#2dd4bf',/robot/i,'("Robotic Surgical Procedures"[mh] OR robotic[tiab] OR "robot-assisted"[tiab]) AND (urolog*[tiab] OR prostatectomy[tiab] OR nephrectomy[tiab] OR cystectomy[tiab] OR pyeloplasty[tiab])','robotic urologic surgery']];
+const TYP=[['rct','RKÇ','("Randomized Controlled Trial"[pt] OR randomized[ti] OR randomised[ti])','randomized controlled trial'],['meta','Meta-analiz / SD','("Systematic Review"[pt] OR "Meta-Analysis"[pt] OR "meta-analysis"[ti])','systematic review meta-analysis'],['rev','Derleme','Review[pt]','review'],['gl','Kılavuz','(Guideline[pt] OR "Practice Guideline"[pt])','guideline']];
+const PER=[['24 saat',1],['7 gün',7],['30 gün',30],['1 yıl',365],['3 yıl',1096]];
+const topicsOf=a=>{const s=(a.title||'')+' '+(a.abstract||'')+' '+(a.kw||[]).join(' ');return TOP.filter(t=>t[3].test(s)).map(t=>t[0])};
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function pd(p){if(!p||!p.year)return'';let m=p.month;if(m&&isNaN(m))m=MON[String(m).slice(0,3).toLowerCase()];if(!m)return p.year;return new Date(+p.year,+m-1,+(p.day||1)).toLocaleDateString('tr-TR',p.day?{day:'numeric',month:'short',year:'numeric'}:{month:'short',year:'numeric'})}
+function tagsOf(t){const o=[];if(t.includes('Randomized Controlled Trial'))o.push('RKÇ');if(t.includes('Meta-Analysis'))o.push('Meta-analiz');else if(t.includes('Systematic Review'))o.push('Sistematik derleme');else if(t.includes('Review'))o.push('Derleme');if(t.some(x=>/Guideline/.test(x)))o.push('Kılavuz');return o}
+function slim(a){const au=(a.authors||[]).map(x=>x.collective_name||((x.last_name||'')+' '+(x.initials||'')).trim()).filter(Boolean);const o={pmid:String(a.identifiers?.pmid||''),doi:a.identifiers?.doi||a.doi||'',title:a.title||'',j:a.journal?.iso_abbreviation||a.journal?.title||'',d:pd(a.electronic_publication_date?.year?a.electronic_publication_date:a.publication_date),au,tags:tagsOf(a.article_types||[]),kw:(a.keywords||[]).concat(a.mesh_terms||[]).slice(0,20),abstract:a.abstract||''};const ms=[];(a.authors||[]).forEach(x=>(x.affiliations||[]).forEach(af=>{const m=String(af).match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);if(m)ms.push({n:((x.fore_name||'')+' '+(x.last_name||'')).trim(),ln:x.last_name||'',e:m[0].replace(/\.+$/,''),tr:/T[üu]rk(iye|ey)/i.test(af)})}));o.mail=ms.length?ms[ms.length-1]:null;o.top=topicsOf(o);return o}
+const C=new Map();
+ls.get('uro_cache',[]).forEach(x=>{if(x&&x.pmid)C.set(x.pmid,x)});
+let cacheT;function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{ls.set('uro_cache',[...C.values()].slice(-900).map(x=>({...x,abstract:''})))},800)}
+const W=window.claude;
+const use=n=>W?claude.use(n):Promise.resolve(null);
+const mcpP=use('mcp'),dbP=use('db'),userP=use('user'),sampleP=use('sample'),deskP=use('desktop');
+/* Türkçe çeviri */
+var trOn=()=>ls.get('uro_tr',true)!==false;var TT=ls.get('uro_trt',{});
+function pj(t,o,c){const i=t.indexOf(o),j=t.lastIndexOf(c);if(i<0||j<i)return null;try{return JSON.parse(t.slice(i,j+1))}catch(e){return null}}
+let trQ=new Set(),trT=null,trBusy=false;
+function trScan(){if(!trOn())return;document.querySelectorAll('main .row[data-p]').forEach(r=>{const p=r.dataset.p;if(!TT[p]&&C.has(p)&&C.get(p).title)trQ.add(p)});clearTimeout(trT);trT=setTimeout(trRun,250)}
+async function trRun(){if(trBusy||!trQ.size)return;const sm=await sampleP;if(!sm)return;trBusy=true;const ids=[...trQ].slice(0,25);ids.forEach(p=>trQ.delete(p));
+try{const r=await sm('Aşağıdaki tıbbi makale başlıklarını akıcı, doğru tıbbi terminolojiyle Türkçeye çevir. Kısaltmaları (PSA, RCT, PCNL vb.) koru. Yalnızca JSON döndür: {"PMID":"Türkçe başlık",...}\n\n'+JSON.stringify(Object.fromEntries(ids.map(p=>[p,C.get(p).title]))),{modelTier:'quick',cache:true});const o=pj(r.text||'','{','}');if(o){for(const p of ids)if(typeof o[p]==='string'&&o[p].trim())TT[p]=o[p].trim();const k=Object.keys(TT);if(k.length>1500)k.slice(0,k.length-1500).forEach(x=>delete TT[x]);ls.set('uro_trt',TT);document.querySelectorAll('main .row[data-p]').forEach(r=>{const t=TT[r.dataset.p],el=r.querySelector('.t');if(t&&el&&el.textContent!==t){el.title=el.textContent;el.textContent=t}})}}catch(e){}trBusy=false;if(trQ.size)trRun()}
+new MutationObserver(()=>trScan()).observe(document.querySelector('main'),{childList:true,subtree:true});
+async function trSheet(a,loading){if(!trOn()||!a.title)return;const h=document.querySelector('#shBody h2'),ab=document.querySelector('#shBody .abs');if(!h)return;const key='uro_tra_'+a.pmid;let c=ls.get(key,null);
+const bar=document.createElement('div');bar.className='trbar';bar.innerHTML='<span class="count" id="trSt">Türkçeye çevriliyor…</span><button class="chip" id="trTog" hidden>Orijinalini göster</button>';h.before(bar);
+const apply=c=>{if(curP!==a.pmid)return;let tr=true;const set=()=>{h.textContent=tr?c.t:a.title;if(ab&&a.abstract)ab.textContent=tr?(c.a||a.abstract):a.abstract;$('trTog').textContent=tr?'Orijinalini göster':'Türkçe göster';$('trSt').textContent=tr?'Türkçe çeviri (yapay zekâ)':'Orijinal metin'};$('trTog').hidden=false;$('trTog').onclick=()=>{tr=!tr;set()};set()};
+if(c&&(c.a||!a.abstract)){apply(c);return}if(loading){$('trSt').textContent='';return}
+const sm=await sampleP;if(!sm){bar.remove();return}
+try{const r=await sm('Aşağıdaki tıbbi makalenin başlığını ve özetini akıcı, doğru tıbbi terminolojiyle Türkçeye çevir. Sayıları, istatistikleri ve kısaltmaları aynen koru, özetin bölüm başlıklarını (Amaç, Yöntem, Bulgular, Sonuç) Türkçe yaz. Yorum ekleme. Yalnızca JSON döndür: {"t":"başlık","a":"özet"}\n\nBaşlık: '+a.title+'\n\nÖzet: '+(a.abstract||''),{modelTier:'quick',cache:true});c=pj(r.text||'','{','}');if(c&&c.t){ls.set(key,c);TT[a.pmid]=c.t;ls.set('uro_trt',TT);apply(c)}else if($('trSt'))$('trSt').textContent='Çeviri alınamadı.'}catch(e){if($('trSt'))$('trSt').textContent=e&&e.code==='rate_limited'?'Çeviri için biraz bekle.':'Çeviri alınamadı.'}}
+$('pTr').onchange=e=>{ls.set('uro_tr',e.target.checked);if(e.target.checked)trScan();else document.querySelectorAll('main .row .t[title]').forEach(el=>{el.textContent=el.title;el.removeAttribute('title')})};
+
+const norm=r=>{if(r==null)return r;if(typeof r==='string'){try{return JSON.parse(r)}catch(e){return r}}if(r.structuredContent)return r.structuredContent;if(Array.isArray(r.content)&&r.content[0]?.text!=null)return norm(r.content[0].text);if(r.payload!==undefined)return norm(r.payload);return r};
+const QC=new Map();async function call(server,name,input){if(name==='search_articles'){const k=JSON.stringify(input),h=QC.get(k);if(h&&Date.now()-h.t<6e5)return h.r;const r=await call0(server,name,input);QC.set(k,{t:Date.now(),r});return r}return call0(server,name,input)}
+async function call0(server,name,input){const m=await mcpP;if(!m)throw new Error('nomcp');let r;if(typeof m.server==='function'){const s=await m.server(server);r=await s[name](input)}else{r=await m.callTool(server,name,input)}return norm(r)}
+const errText=e=>e&&e.message==='nomcp'?'PubMed sunucusuna ulaşılamadı. İnternet bağlantını kontrol et.':'Kaynak şu an yanıt vermedi. Biraz sonra tekrar dene.';
+async function meta(ids,needAbs){const miss=ids.filter(p=>!C.has(p)||(needAbs&&!C.get(p).abstract&&!C.get(p).noAbs));for(let i=0;i<miss.length;i+=40){const r=await call('PubMed','get_article_metadata',{pmids:miss.slice(i,i+40)});((r&&r.articles)||[]).forEach(a=>{const s=slim(a);if(!s.abstract)s.noAbs=1;C.set(s.pmid,s)})}saveCache();return ids.map(p=>C.get(p)).filter(Boolean)}
+async function oa(ids,force){const need=ids.filter(p=>C.has(p)&&(force||C.get(p).pmc===undefined));for(let i=0;i<need.length;i+=100){try{const r=await call('PubMed','convert_article_ids',{ids:need.slice(i,i+100)});const got={};((r&&r.records)||[]).forEach(x=>{if(x.pmid)got[String(x.pmid)]=x.pmcid||''});need.slice(i,i+100).forEach(p=>{const a=C.get(p);if(a)a.pmc=got[p]||''})}catch(e){}}saveCache()}
+/* kullanıcı durumu */
+let prefs=ls.get('uro_prefs',{proxy:'',name:'',inst:''});
+let uid=null,readDays=ls.get('uro_read',{}),seen=new Set(ls.get('uro_seen',[])),saved=new Map(),curP=null;
+const markSeen=p=>{if(seen.has(p))return;seen.add(p);ls.set('uro_seen',[...seen].slice(-3000))};
+async function stateDoc(){const db=await dbP;if(!db||!uid)return null;return db.collection('data/users/'+uid).doc('state')}
+async function savedCol(){const db=await dbP;if(!db||!uid)return null;return db.collection('data/users/'+uid+'/lists/saved')}
+async function pushRead(){ls.set('uro_read',readDays);ls.set('uro_prefs',prefs);try{const d=await stateDoc();if(d)await d.set({readDays,prefs})}catch(e){}}
+async function initUser(){try{const u=await userP;if(!u||typeof u.id!=='function')return;uid=await u.id();const d=await stateDoc();if(d){const s=await d.get();if(s.exists){const sd=s.data()||{};const r=sd.readDays||{};readDays={...r,...readDays};ls.set('uro_read',readDays);if(sd.prefs&&typeof sd.prefs==='object'){prefs={...prefs,...sd.prefs};ls.set('uro_prefs',prefs);if(view==='set')fillPrefs()}renderDays()}}const c=await savedCol();if(c){const q=await c.get();q.docs.forEach(s=>{const x=s.data()||{};if(x.pmid)saved.set(String(x.pmid),{...x})});renderSavedBadge();if(view==='saved')renderSaved();refreshSaveIcons()}}catch(e){}}
+async function toggleSave(p){const a=C.get(p);if(saved.has(p))saved.delete(p);else saved.set(p,{pmid:p,title:a?.title||'',j:a?.j||'',d:a?.d||'',doi:a?.doi||'',note:'',savedAt:new Date().toISOString()});renderSavedBadge();refreshSaveIcons();if(view==='saved')renderSaved();
+try{const c=await savedCol();if(!c){toast('Kalıcı kaydetmek için uygulamayı claude.ai içinde aç.');return}const ref=c.doc(p);if(saved.has(p))await ref.set(saved.get(p));else await ref.delete()}catch(e){toast('Kaydedilemedi, tekrar dene.')}}
+let noteT;function saveNote(p,v){const s=saved.get(p);if(!s)return;s.note=v;clearTimeout(noteT);noteT=setTimeout(async()=>{try{const c=await savedCol();if(c)await c.doc(p).set(s)}catch(e){}},700)}
+function renderSavedBadge(){$('bdSaved').textContent=saved.size||''}
+function refreshSaveIcons(){document.querySelectorAll('[data-save]').forEach(b=>b.classList.toggle('on',saved.has(b.dataset.save)));$('shSave').classList.toggle('on',!!(curP&&saved.has(curP)))}
+function toast(t){const n=document.createElement('div');n.textContent=t;n.setAttribute('role','status');n.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:50;font-size:14px;max-width:90vw';document.body.append(n);setTimeout(()=>n.remove(),2600)}
+/* satırlar */
+function rowHTML(a){const tt=trOn()&&TT[a.pmid];const top=(a.top||[])[0];const col=top?TOP.find(t=>t[0]===top)[2]:'var(--line)';return `<div class="row${seen.has(a.pmid)?' seen':''}" data-p="${esc(a.pmid)}" tabindex="0"><span class="bar" style="background:${col}"></span><div><p class="t"${tt?` title="${esc(a.title)}"`:''}>${esc(tt||a.title)}</p><div class="m"><span>${esc(a.j)}</span><span>${esc(a.d)}</span>${(a.tags||[]).map(t=>`<span class="tag${t==='RKÇ'?' r':''}">${esc(t)}</span>`).join('')}${a.pmc?'<span class="tag oa">Ücretsiz tam metin</span>':''}</div></div><button class="ib${saved.has(a.pmid)?' on':''}" data-save="${esc(a.pmid)}" aria-label="Kaydet"><svg class="i"><use href="#i-save"/></svg></button></div>`}
+const ssRow=x=>`<div class="row" style="cursor:default"><span class="bar"></span><div><p class="t">${x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(x.title)}</a>`:esc(x.title)}</p><div class="m"><span>${esc(x.j)}</span><span>${esc(x.d)}</span><span class="tag">SciSpace</span></div>${x.abs?`<details><summary class="count" style="cursor:pointer">Özet</summary><p class="abs">${esc(x.abs)}</p></details>`:''}</div><span></span></div>`;
+const skel=n=>Array.from({length:n},()=>'<div class="sk"></div>').join('');
+/* görünümler */
+let view='home';const VIEWS=['home','calc','today','feed','x','arc','gl','study','saved','ask','set'];
+const SECN={art:'Makaleler',gl:'Kılavuzlar',calc:'Hesaplayıcılar'};let sec='art';
+function go(v){view=v;if(v==='home'||v==='gl'||v==='calc')sec=v;else if(v!=='set')sec='art';document.body.dataset.sec=v==='home'?'home':sec;document.querySelectorAll('nav.side [data-s],.mtop [data-s]').forEach(e=>e.hidden=e.dataset.s!==sec);if($('mTitle'))$('mTitle').textContent=v==='set'?'Ayarlar':SECN[sec]||'';VIEWS.forEach(k=>$('v-'+k).hidden=k!==v);document.querySelectorAll('[data-v]').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});if(v==='arc'&&!arcRan)arcSearch(true);if(v==='x'&&!xRan)xSearch(true);if(v==='feed'&&!day&&pendingDay)openDay(pendingDay);if(v==='saved')renderSaved();if(v==='set')fillPrefs();if(v==='study')renderStudies();if(v==='gl')loadGl();if(v==='calc')loadCalc();if(v==='home')renderHome();if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);scrollTo(0,0)}
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
+function loadCalc(t){const f=$('calcF');const src='hesap.html'+(t?'?t='+t:'');if(t||!f.getAttribute('src'))f.setAttribute('src',src)}
+document.querySelectorAll('[data-calc]').forEach(b=>b.onclick=()=>{go('calc');loadCalc(b.dataset.calc)});
+function renderHome(){const h=new Date().getHours();try{const un=days.filter(d=>!readDays[d.id]).length;const n=days[0]&&days[0].n;$('hmArt').textContent=days.length?(un?un+' okunmamış gün':'Hepsi okundu')+(n?' · son gün '+n+' makale':''):'İlk tarama bekleniyor'}catch(e){$('hmArt').textContent='Makalelere git'}}
+/* AKIŞ */
+let days=[],day=null,dayArts=[],kind='all',topic='',fq='',shown=[],oaOnly=false;
+const KINDS=[['all','Toplam makale'],['core','Üroloji dergilerinde'],['rct','Randomize çalışma'],['meta','Meta-analiz / SD']];
+const KC={all:'var(--pri)',core:'#8b5cf6',rct:'var(--car)',meta:'#10b981'};
+$('kseg').innerHTML=KINDS.map(k=>`<button class="st" style="--c:${KC[k[0]]}" data-k="${k[0]}" aria-pressed="${k[0]==='all'}"><b>–</b><span>${k[1]}</span></button>`).join('');
+$('kseg').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;kind=b.dataset.k;$('kseg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderFeed()};
+$('fq').oninput=e=>{fq=e.target.value.trim().toLocaleLowerCase('tr');renderFeed()};
+function renderDays(){const un=days.filter(d=>!readDays[d.id]).length;$('bdFeed').textContent=$('bdFeedM').textContent=un||'';if(view==='home')renderHome();
+$('days').innerHTML=days.map(d=>{const dt=dOf(d.id);return `<button class="dp" data-day="${esc(d.id)}" aria-pressed="${!!day&&day.id===d.id}">${readDays[d.id]?'':'<span class="dot"></span>'}<b>${esc(dt.toLocaleDateString('tr-TR',{day:'numeric',month:'short'}))}</b><span>${esc(dt.toLocaleDateString('tr-TR',{weekday:'short'}))} · ${d.n}</span></button>`}).join('')}
+$('days').onclick=e=>{const b=e.target.closest('[data-day]');if(b)openDay(b.dataset.day)};
+async function loadDays(){$('flist').innerHTML=skel(6);const t=setTimeout(()=>{if(!days.length)$('feedSub').textContent='Kayıtlar yüklenemedi. İnternet bağlantını kontrol et.'},10000);
+try{const db=await dbP;if(!db){clearTimeout(t);$('feedSub').textContent='Kayıtlara ulaşılamadı. Yapay zekâ için Ayarlar bölümüne Anthropic API anahtarını ekle.';$('flist').innerHTML='';return}
+const snap=await db.collection('days').orderBy('date','desc').limit(90).get();const pk=x=>x&&typeof x==='object'&&x.pmid?{pmid:String(x.pmid),why:String(x.why||'')}:null;clearTimeout(t);const arr=v=>Array.isArray(v)?v.map(String):[];
+days=snap.docs.map(s=>{const x=s.data()||{};return{id:String(x.date||s.id),n:Number(x.n)||arr(x.pmids).length,pmids:arr(x.pmids),core:arr(x.core),rct:arr(x.rct),meta:arr(x.meta),pick:pk(x.pick)}}).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d.id)).sort((a,b)=>a.id<b.id?1:-1);
+if(!days.length){$('feedSub').textContent='Henüz kayıtlı tarama yok.';$('flist').innerHTML='<div class="empty"><b>Akış boş</b>İlk tarama yapıldığında günler burada görünecek.</div>';return}
+const first=days.find(d=>!readDays[d.id])||days[0];renderDays();pendingDay=first.id;if(view==='feed')openDay(first.id);renderToday()}catch(e){clearTimeout(t);$('feedSub').textContent='Kayıtlar okunamadı.';$('flist').innerHTML='<div class="empty err">Sayfayı yenileyip tekrar dene.</div>'}}
+let dayTok=0,pendingDay=null;
+async function openDay(id){const d=days.find(x=>x.id===id);if(!d)return;day=d;topic='';const tok=++dayTok;readDays[id]=1;pushRead();renderDays();
+$('feedSub').textContent=dOf(id).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',weekday:'long'})+' · '+d.n+' makale PubMed\'e eklendi';
+KINDS.forEach(k=>{$('kseg').querySelector(`[data-k=${k[0]}] b`).textContent=k[0]==='all'?d.pmids.length:d[k[0]].length});
+dayArts=d.pmids.filter(p=>C.has(p)).map(p=>C.get(p));renderFeed(dayArts.length<d.pmids.length);oa(d.pmids).then(()=>{if(tok===dayTok)renderFeed(false)});
+try{const miss=d.pmids.filter(p=>!C.has(p));const bs=[];for(let i=0;i<miss.length;i+=40)bs.push(miss.slice(i,i+40));let left=bs.length;const draw=()=>{if(tok!==dayTok)return;dayArts=d.pmids.filter(p=>C.has(p)).map(p=>C.get(p));renderFeed(left>0)};await Promise.all(bs.map(b=>meta(b).then(()=>{left--;draw()})));oa(miss).then(draw);}catch(e){if(tok===dayTok){renderFeed(false);$('flist').insertAdjacentHTML('afterbegin',`<div class="empty err">${esc(errText(e))}</div>`)}}}
+function renderFeed(loading){if(!day)return;const set=kind==='all'?null:new Set(day[kind]);let a=dayArts;if(set)a=a.filter(x=>set.has(x.pmid));
+const counts={};a.forEach(x=>(x.top||[]).forEach(t=>counts[t]=(counts[t]||0)+1));
+$('topics').innerHTML=`<button class="chip" style="--c:#10b981" data-oa="1" aria-pressed="${oaOnly}">Ücretsiz tam metin <small>${a.filter(x=>x.pmc).length}</small></button><button class="chip" data-t="" aria-pressed="${!topic}">Tüm konular</button>`+TOP.filter(t=>counts[t[0]]||topic===t[0]).map(t=>`<button class="chip" style="--c:${t[2]}" data-t="${t[0]}" aria-pressed="${topic===t[0]}"><i style="background:${t[2]}"></i>${t[1]} <small>${counts[t[0]]||0}</small></button>`).join('');
+if(oaOnly)a=a.filter(x=>x.pmc);if(topic)a=a.filter(x=>(x.top||[]).includes(topic));if(fq)a=a.filter(x=>(x.title+' '+x.j+' '+(x.abstract||'')+' '+(x.au||[]).join(' ')+' '+(x.kw||[]).join(' ')).toLocaleLowerCase('tr').includes(fq));
+shown=a;$('fcount').textContent=a.length+' makale'+(loading?' · yükleniyor…':'');
+$('flist').innerHTML=a.length?a.map(rowHTML).join('')+(loading?skel(3):''):(loading?skel(6):'<div class="empty"><b>Sonuç yok</b>Filtreyi ya da aramayı değiştir.</div>')}
+$('topics').onclick=e=>{if(e.target.closest('[data-oa]')){oaOnly=!oaOnly;renderFeed();return}const b=e.target.closest('[data-t]');if(b){topic=b.dataset.t;renderFeed()}};
+/* liste etkileşimi */
+let listCtx=[],kIdx=-1;
+function onListClick(e,getList){const s=e.target.closest('[data-save]');if(s){e.stopPropagation();toggleSave(s.dataset.save);return}const r=e.target.closest('.row[data-p]');if(r){listCtx=getList();openSheet(r.dataset.p)}}
+$('flist').onclick=e=>onListClick(e,()=>shown);
+$('alist').onclick=e=>onListClick(e,()=>arcArts);
+$('slist').onclick=e=>onListClick(e,()=>savedList());
+/* DETAY */
+async function openSheet(p){curP=p;markSeen(p);document.querySelectorAll('.row[data-p]').forEach(r=>{if(r.dataset.p===p)r.classList.add('seen')});document.body.classList.add('open');$('sheet').setAttribute('aria-hidden','false');refreshSaveIcons();
+let a=C.get(p)||{...(saved.get(p)||{}),pmid:p};drawSheet(a,true);try{const r=await meta([p],true);if(curP===p&&r[0])drawSheet(r[0],false);await oa([p],true);if(curP===p&&C.get(p))drawSheet(C.get(p),false)}catch(e){if(curP===p)$('shBody').insertAdjacentHTML('beforeend',`<p class="err">${esc(errText(e))}</p>`)}}
+function drawSheet(a,loading){const s=saved.get(a.pmid);const tops=(a.top||[]).map(t=>TOP.find(x=>x[0]===t)).filter(Boolean);const au=a.au||[];
+$('shBody').innerHTML=`<div style="font-size:14px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;align-items:center">${esc(a.j||'')}${a.d?' · '+esc(a.d):''}${(a.tags||[]).map(t=>`<span class="tag${t==='RKÇ'?' r':''}">${esc(t)}</span>`).join('')}</div><h2>${esc(a.title||'Yükleniyor…')}</h2><div class="au">${esc(au.slice(0,8).join(', '))}${au.length>8?' ve ark.':''}</div>
+<div class="chips" style="margin-bottom:6px">${tops.map(t=>`<span class="chip" style="--c:${t[2]}"><i style="background:${t[2]}"></i>${t[1]}</span>`).join('')}</div>
+<div class="acts">${a.pmc&&/^PMC\d+$/.test(a.pmc)?`<a class="btn oa" href="https://pmc.ncbi.nlm.nih.gov/articles/${esc(a.pmc)}/" target="_blank" rel="noopener"><svg class="i"><use href="#i-ext"/></svg>Ücretsiz tam metin (PMC)</a>`:''}${a.doi&&okUrl(prefs.proxy||'')?`<a class="btn" href="${esc(prefs.proxy+'https://doi.org/'+a.doi)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-lib"/></svg>Kurum erişimiyle aç</a>`:''}${a.mail?`<button class="btn" id="shReqBtn"><svg class="i"><use href="#i-mail"/></svg>Yazardan iste</button>`:''}<a class="btn" href="https://pubmed.ncbi.nlm.nih.gov/${esc(a.pmid)}/" target="_blank" rel="noopener"><svg class="i"><use href="#i-ext"/></svg>PubMed</a>${a.doi?`<a class="btn" href="https://doi.org/${esc(a.doi)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-ext"/></svg>Tam metin (DOI)</a>`:''}${a.title?`<a class="btn" href="https://scholar.google.com/scholar?q=${encodeURIComponent(a.title)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-ext"/></svg>Açık sürüm ara</a>`:''}<button class="btn" id="shStudy"><svg class="i"><use href="#i-lab"/></svg>Bundan çalışma tasarla</button><button class="btn p" id="shIdea"${a.abstract?'':' disabled'}><svg class="i"><use href="#i-ai"/></svg>Bana fikir ver</button></div>
+<div id="shReq"></div><div id="shAi"></div>
+<div class="lbl">Özet</div><div class="abs">${loading&&!a.abstract?'<div class="sk" style="height:140px;border:0;border-radius:8px"></div>':esc(a.abstract||'Bu makalenin PubMed\'de özeti yok.')}</div>
+${s?`<div class="lbl">Notun</div><textarea id="shNote" rows="3" placeholder="Bu makaleyle ilgili notun">${esc(s.note||'')}</textarea>`:''}
+${a.doi&&!prefs.proxy?'<p class="count">Kurumunun aboneliğiyle açmak için <a href="#set" style="color:var(--pri)">Ayarlar</a>\'dan kütüphane proxy adresini ekleyebilirsin.</p>':''}
+<div class="lbl">Benzer makaleler</div><div class="rel" id="shRel"><button class="btn" id="shRelBtn">Benzerlerini göster</button></div>`;
+trSheet(a,loading);$('shIdea').onclick=()=>ideaFor(a);$('shStudy').onclick=()=>designFrom('Şu makaleden yola çıkan, onu tamamlayan ya da bir boşluğunu dolduran bir çalışma: "'+a.title+'" ('+a.j+', PMID '+a.pmid+'). Öne çıkan sonuçlar: '+(a.abstract||'').slice(0,700));if($('shReqBtn'))$('shReqBtn').onclick=()=>showReq(a);if(s)$('shNote').oninput=e=>saveNote(a.pmid,e.target.value);$('shRelBtn').onclick=()=>related(a.pmid)}
+async function related(p){const box=$('shRel');box.innerHTML=skel(3);try{const r=await call('PubMed','find_related_articles',{pmids:[p],max_results:8});const ls0=(r&&r.linksets||[])[0];const db0=ls0&&(ls0.linksetdbs||[]).find(x=>x.linkname==='pubmed_pubmed');let ids=((db0&&db0.links)||(r&&r.pmids)||[]).map(String).filter(x=>x&&x!==p).slice(0,6);
+if(!ids.length){box.innerHTML='<p class="count">PubMed bu makale için henüz benzer makale önermiyor (yeni makalelerde birkaç gün sürebilir).</p>';return}const arts=await meta(ids);if(curP!==p)return;box.innerHTML=arts.map(x=>`<a href="#" data-rp="${esc(x.pmid)}">${esc(x.title)}<br><span class="count">${esc(x.j)} · ${esc(x.d)}</span></a>`).join('');box.onclick=e=>{const l=e.target.closest('[data-rp]');if(l){e.preventDefault();listCtx=arts;openSheet(l.dataset.rp)}}}catch(e){box.innerHTML=`<p class="err">${esc(errText(e))}</p>`}}
+function closeSheet(){document.body.classList.remove('open');$('sheet').setAttribute('aria-hidden','true');curP=null}
+$('shClose').onclick=closeSheet;$('scrim').onclick=closeSheet;$('shSave').onclick=()=>{if(!curP)return;const p=curP;toggleSave(p);drawSheet(C.get(p)||{...(saved.get(p)||{}),pmid:p},false)};
+function step(n){if(!curP||!listCtx.length)return;const i=listCtx.findIndex(x=>x.pmid===curP);const nx=listCtx[i+n];if(nx)openSheet(nx.pmid)}
+$('shPrev').onclick=()=>step(-1);$('shNext').onclick=()=>step(1);
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='Escape')closeSheet();
+if(document.body.classList.contains('open')){if(e.key==='j'||e.key==='ArrowDown'){e.preventDefault();step(1)}if(e.key==='k'||e.key==='ArrowUp'){e.preventDefault();step(-1)}if(e.key==='s')$('shSave').click();return}
+const rows=[...document.querySelectorAll(`#v-${view} .row[data-p]`)];if(!rows.length)return;if(e.key==='j'||e.key==='k'){kIdx=Math.max(0,Math.min(rows.length-1,kIdx+(e.key==='j'?1:-1)));rows.forEach((r,i)=>r.classList.toggle('k',i===kIdx));rows[kIdx].focus();rows[kIdx].scrollIntoView({block:'nearest'})}
+if(e.key==='Enter'&&document.activeElement.classList.contains('row'))document.activeElement.click()});
+/* YARDIMCI */
+const linkify=t=>esc(t).replace(/PMID:?\s?(\d{6,9})/g,(m,id)=>`<a href="https://pubmed.ncbi.nlm.nih.gov/${id}/" target="_blank" rel="noopener">${m}</a>`);
+const SYS='Sen deneyimli bir ürolog ve klinik araştırmacının araştırma yardımcısısın. Her zaman Türkçe yaz, tıbbi terimlerin İngilizcesini gerektiğinde parantezde ver. Kısa başlıklar ve maddeler kullan, markdown işaretleri (#, **) kullanma. Yalnızca verilen ya da aracınla bulduğun makalelere dayan; bir makaleden söz ederken PMID:12345678 biçiminde kaynak göster. Uydurma veri, sayı veya makale yazma.';
+const artText=a=>`PMID:${a.pmid} | ${a.title} | ${a.j} ${a.d} | ${(a.tags||[]).join(', ')}\nÖzet: ${(a.abstract||'(özet yok)').slice(0,1200)}`;
+const searchTool={name:'pubmed_ara',description:'PubMed\'de son 3 yılda yayımlanmış makaleleri arar; başlık, dergi, tarih, tür ve özetlerini döndürür. Sorguyu İngilizce, PubMed söz dizimiyle, en fazla 5 anahtar terim ve en fazla 15 AND/OR ile yaz; yıldız (*) kullanma.',inputSchema:{type:'object',properties:{sorgu:{type:'string',description:'İngilizce PubMed sorgusu'},siralama:{type:'string',enum:['relevance','pub_date']}},required:['sorgu']},
+execute:async({sorgu,siralama})=>{const r=await call('PubMed','search_articles',{query:String(sorgu).replace(/\*/g,''),max_results:12,sort:siralama==='pub_date'?'pub_date':'relevance',date_from:ymd(ago(1096)),date_to:ymd(new Date())});const ids=(r.pmids||[]).map(String);const arts=await meta(ids,true);return{toplam:r.total_count||0,makaleler:arts.map(a=>({pmid:a.pmid,baslik:a.title,dergi:a.j,tarih:a.d,tur:(a.tags||[]).join(', '),ozet:(a.abstract||'').slice(0,800)}))}}};
+async function runAI(out,input,opts={}){const sm=await sampleP;if(!sm){out.textContent='Yardımcı bu görünümde kullanılamıyor. Yapay zekâ için Ayarlar bölümüne Anthropic API anahtarını ekle.';return null}out.textContent='Düşünüyor…';
+try{const r=await sm(input,{modelTier:opts.tier||'default',tools:opts.tools,cache:false,onText:({text})=>{out.textContent=text}});out.innerHTML=linkify(r.text);return r.text}catch(e){out.textContent=e&&e.code==='rate_limited'?'Çok sık istek gönderildi, bir dakika sonra tekrar dene.':e&&e.code==='not_granted'?'Yardımcıya izin verilmedi.':'Yanıt alınamadı, tekrar dene.';return null}}
+function ideaFor(a){const out=document.createElement('div');out.className='ai';$('shAi').replaceChildren(out);runAI(out,SYS+'\n\nAşağıdaki makale için şunları yaz: 1) İki cümlelik özet, 2) Bu çalışmanın getirdiği yenilik, 3) Yöntem ya da örneklemdeki zayıf noktalar, 4) Buradan yola çıkarak yapılabilecek 3 somut araştırma fikri (tasarım, hasta grubu, birincil sonlanım ile).\n\n'+artText(a),{tier:'quick'})}
+let convo=ls.get('uro_chat',[]);
+const SUG=['Böbrek taşı tedavisinde son 3 yılın yenilikleri ve çalışılmamış sorular','Mesane koruyucu tedavilerde kanıt boşlukları','PSMA PET ve yapay zekâ: hangi çalışmayı yapabilirim?','Robotik prostatektomi sonrası erken kontinans: neler eksik?'];
+$('sug').innerHTML=SUG.map(s=>`<button class="chip" data-sg="${esc(s)}">${esc(s)}</button>`).join('');
+$('sug').onclick=e=>{const b=e.target.closest('[data-sg]');if(b)send(b.dataset.sg)};
+function drawChat(){$('chat').innerHTML=convo.map((m,i)=>`<div class="msg ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.show||m.content):linkify(m.content)+`<div class="acts"><button class="btn" data-design="${i}"><svg class="i"><use href="#i-lab"/></svg>Bu fikirlerden çalışma tasarla</button></div>`}</div>`).join('');$('sug').hidden=convo.length>0}
+$('chat').onclick=e=>{const b=e.target.closest('[data-design]');if(b){const m=convo[+b.dataset.design];if(m)designFrom('Aşağıdaki önerilerden en yapılabilir olanı seç ve geliştir:\n'+m.content.slice(0,1400))}};
+let busy=false;
+async function send(text,show){if(busy||!text.trim())return;if(pendingCtx){show=show||text;text=pendingCtx+'\n\nSoru: '+text;pendingCtx=''}busy=true;$('csend').disabled=true;go('ask');convo.push({role:'user',content:text,show:show||text});drawChat();const out=document.createElement('div');out.className='msg a';$('chat').append(out);out.scrollIntoView({block:'end',behavior:'smooth'});
+const msgs=convo.map((m,i)=>({role:m.role,content:i===0?SYS+'\n\n'+m.content+'\n\nGerekirse pubmed_ara aracıyla 2-4 arama yap (en az biri en yeni yayınlara göre sıralı). Uygunsa şu başlıkları kullan: öne çıkan bulgular, tartışmalı noktalar, literatür boşlukları, bir Türkiye merkezinde yapılabilecek somut araştırma fikirleri (tasarım, hasta grubu, birincil sonlanım), okunması önerilen makaleler.':m.content}));
+const r=await runAI(out,msgs,{tools:[searchTool]});if(r){convo.push({role:'assistant',content:r});ls.set('uro_chat',convo.slice(-20));drawChat()}else convo.pop();busy=false;$('csend').disabled=false}
+$('cform').onsubmit=e=>{e.preventDefault();const v=$('cin').value;$('cin').value='';$('cin').style.height='';send(v)};
+$('cin').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('cform').requestSubmit()}});
+$('cin').addEventListener('input',e=>{e.target.style.height='auto';e.target.style.height=Math.min(180,e.target.scrollHeight)+'px'});
+$('newChat').onclick=()=>{if(busy)return;convo=[];ls.set('uro_chat',[]);drawChat()};
+function ideasFromList(arts,label){if(!arts.length){toast('Önce makaleleri yükle.');return}const list=arts.slice(0,35);send('Aşağıdaki güncel üroloji makalelerini birlikte değerlendir: 1) Öne çıkan 3-5 eğilim, 2) Dikkat çeken bulgular, 3) Literatürde görünen boşluklar, 4) Bu boşluklardan çıkan 5 somut araştırma fikri (tasarım, hasta grubu, birincil sonlanım, neden şimdi).\n\n'+list.map(a=>artText({...a,abstract:(a.abstract||'').slice(0,500)})).join('\n\n'),label+' ('+list.length+' makale) için eğilimleri, boşlukları ve araştırma fikirlerini çıkar.')}
+$('dayIdeas').onclick=()=>ideasFromList(shown,day?dOf(day.id).toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' makaleleri':'Bu gün');
+$('savedIdeas').onclick=async()=>{const ids=[...saved.keys()];if(!ids.length){toast('Henüz kaydedilmiş makale yok.');return}try{ideasFromList(await meta(ids,true),'Kaydettiğim makaleler')}catch(e){toast(errText(e))}};
+/* ARŞİV */
+let src='pm',per=4,aTop='',aTyp='',arcArts=[],arcStart=0,arcTotal=0,arcRan=false,arcTok=0,arcBusy=false;
+$('perSeg').innerHTML=PER.map((p,i)=>`<button data-per="${i}" aria-pressed="${i===per}">${p[0]}</button>`).join('');
+$('aTopics').innerHTML=`<button class="chip" data-at="" aria-pressed="true">Tüm üroloji</button>`+TOP.map(t=>`<button class="chip" style="--c:${t[2]}" data-at="${t[0]}" aria-pressed="false"><i style="background:${t[2]}"></i>${t[1]}</button>`).join('');
+$('aTypes').innerHTML=`<button class="chip" data-ay="" aria-pressed="true">Tüm türler</button>`+TYP.map(t=>`<button class="chip" data-ay="${t[0]}" aria-pressed="false">${t[1]}</button>`).join('');
+const press=(box,attr,b)=>box.querySelectorAll(`[${attr}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));
+$('perSeg').onclick=e=>{const b=e.target.closest('[data-per]');if(!b)return;per=+b.dataset.per;press($('perSeg'),'data-per',b);arcSearch(true)};
+$('srcSeg').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;src=b.dataset.s;press($('srcSeg'),'data-s',b);arcSearch(true)};
+$('aTopics').onclick=e=>{const b=e.target.closest('[data-at]');if(!b)return;aTop=b.dataset.at;press($('aTopics'),'data-at',b);arcSearch(true)};
+$('aTypes').onclick=e=>{const b=e.target.closest('[data-ay]');if(!b)return;aTyp=b.dataset.ay;press($('aTypes'),'data-ay',b);arcSearch(true)};
+$('aCore').onchange=()=>arcSearch(true);$('aOA').onchange=()=>arcSearch(true);$('aGo').onclick=()=>arcSearch(true);$('aq').addEventListener('keydown',e=>{if(e.key==='Enter')arcSearch(true)});
+$('aMore').onclick=()=>arcSearch(false);
+function pmQuery(){const t=TOP.find(x=>x[0]===aTop),y=TYP.find(x=>x[0]===aTyp),kw=$('aq').value.trim().replace(/[*"]/g,''),c=$('aCore').checked;const parts=[t?t[4]:(c?CORE:BASE)];if(t&&c)parts.push(CORE);if(y)parts.push(y[2]);if($('aOA').checked)parts.push('"free full text"[sb]');if(kw)parts.push('('+kw+')');return parts.join(' AND ')}
+async function arcSearch(reset){if(!reset&&arcBusy)return;arcRan=true;arcBusy=true;const tok=++arcTok;if(reset){arcArts=[];arcStart=0;$('alist').innerHTML=skel(6);$('acount').textContent='Aranıyor…'}$('aMore').hidden=true;
+try{if(src==='ss'){await ssSearch(tok);return}
+const r=await call('PubMed','search_articles',{query:pmQuery(),max_results:20,retstart:arcStart,sort:'pub_date',datetype:'edat',date_from:ymd(ago(PER[per][1])),date_to:ymd(new Date())});if(tok!==arcTok)return;arcTotal=r.total_count||0;const ids=(r.pmids||[]).map(String);const arts=await meta(ids);if(tok!==arcTok)return;oa(ids).then(()=>{if(tok===arcTok&&arcArts.length)$('alist').innerHTML=arcArts.map(rowHTML).join('')});arcArts=arcArts.concat(arts);arcStart+=20;
+$('acount').textContent=arcTotal.toLocaleString('tr-TR')+' sonuç, en yeniden eskiye';$('alist').innerHTML=arcArts.length?arcArts.map(rowHTML).join(''):'<div class="empty"><b>Sonuç yok</b>Konuyu ya da dönemi genişletmeyi dene.</div>';$('aMore').hidden=arcStart>=Math.min(arcTotal,9980)}
+catch(e){if(tok===arcTok){$('alist').innerHTML=`<div class="empty err">${esc(errText(e))}</div>`;$('acount').textContent=''}}finally{if(tok===arcTok)arcBusy=false}}
+const moreObs=new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$('aMore').hidden&&view==='arc')arcSearch(false)},{rootMargin:'300px'});moreObs.observe($('aMore'));
+function findList(o,d=0){if(!o||d>4)return null;if(Array.isArray(o)){if(o.length&&typeof o[0]==='object'&&o.some(x=>x&&(x.title||x.name)))return o;for(const x of o){const r=findList(x,d+1);if(r)return r}return null}if(typeof o==='object'){for(const k of Object.keys(o)){const r=findList(o[k],d+1);if(r)return r}}return null}
+const sv=v=>v==null?'':typeof v==='object'?(v.name||v.title||v.display_name||''):String(v);
+async function ssKey(){try{const m=await mcpP;if(m&&typeof m.describeTool==='function'){const d=await m.describeTool('SciSpace','search-papers');const pr=(d&&(d.inputSchema||d.input_schema||d.parameters)||{}).properties||{};const k=Object.keys(pr).find(k=>/query|^q$|search|text/i.test(k));if(k)return k}}catch(e){}return'query'}
+async function ssSearch(tok){const y=new Date().getFullYear(),dd=PER[per][1],from=dd>366?y-3:dd>31?y-1:y;const t=TOP.find(x=>x[0]===aTop),ty=TYP.find(x=>x[0]===aTyp);const q=[t?t[5]:'urology',ty?ty[3]:'',$('aq').value.trim(),t?'urology':''].filter(Boolean).join(' ')+` year:${from}-${y}`;
+let r;try{r=await call('SciSpace','search-papers',{[await ssKey()]:q})}catch(e){if(tok===arcTok){$('alist').innerHTML='<div class="empty err">SciSpace şu an yanıt vermedi. SciSpace bağlayıcısının bağlı olduğundan emin olup tekrar dene.</div>';$('acount').textContent=''}return}if(tok!==arcTok)return;
+const list=(findList(r)||[]).map(x=>{const doi=sv(x.doi||x.DOI).replace(/^https?:\/\/(dx\.)?doi\.org\//,'');let url=sv(x.url||x.link||x.paper_url||x.source_url);if(!/^https:\/\//.test(url))url=doi?'https://doi.org/'+doi:'';return{title:sv(x.title||x.name),j:sv(x.journal||x.venue||x.source),d:sv(x.year||x.publication_year||x.publication_date),url,abs:sv(x.abstract||x.summary||x.tldr)}});
+$('acount').textContent=list.length?list.length+' sonuç (SciSpace, en alakalı)':'';$('alist').innerHTML=list.length?list.map(ssRow).join(''):'<div class="empty"><b>SciSpace sonuç döndürmedi</b>Aramayı değiştirip tekrar dene.</div>'}
+/* KAYDEDİLENLER */
+function savedList(){return [...saved.values()].sort((a,b)=>(b.savedAt||'').localeCompare(a.savedAt||'')).map(s=>C.get(s.pmid)||{pmid:s.pmid,title:s.title,j:s.j,d:s.d,tags:[],top:[]})}
+function renderSaved(){const arr=savedList();$('slist').innerHTML=arr.length?arr.map(rowHTML).join(''):'<div class="empty"><b>Henüz kaydedilen makale yok</b>Akışta ya da arşivde bir makalenin yanındaki işarete dokunarak kaydedebilirsin.</div>'}
+/* DİSİPLİNLERARASI */
+const URO='(urolog*[tiab] OR bladder[tiab] OR prostate[tiab] OR urinary[tiab] OR "erectile dysfunction"[tiab] OR "Urologic Diseases"[mh])';
+const BR=[
+['neu','Nöroloji','Nörojen mesane, omurilik yaralanması, MS, Parkinson','#8b5cf6','("Nervous System Diseases"[mh] OR neurogenic[tiab] OR "spinal cord injury"[tiab] OR "multiple sclerosis"[tiab] OR Parkinson[tiab])'],
+['psy','Psikiyatri','Depresyon, anksiyete, cinsel işlev, KPAS','#ec4899','("Mental Disorders"[mh] OR depression[tiab] OR anxiety[tiab] OR psychological[tiab] OR "chronic pelvic pain"[tiab])'],
+['rad','Radyoloji','MR, PSMA PET, radyomik, ultrason','#0ea5e9','("Diagnostic Imaging"[mh] OR MRI[tiab] OR "magnetic resonance"[tiab] OR PET[tiab] OR radiomics[tiab])'],
+['onc','Onkoloji','Radyoterapi, immünoterapi, sistemik tedavi','#f97316','(Radiotherapy[mh] OR radiotherapy[tiab] OR immunotherapy[tiab] OR chemotherapy[tiab] OR "targeted therapy"[tiab])'],
+['nef','Nefroloji','KBH, diyaliz, böbrek nakli','#10b981','("Renal Insufficiency, Chronic"[mh] OR "chronic kidney disease"[tiab] OR dialysis[tiab] OR "kidney transplantation"[tiab])'],
+['gyn','Jinekoloji','Ürojinekoloji, prolapsus, gebelik','#f43f5e','("pelvic organ prolapse"[tiab] OR urogynecology[tiab] OR pregnancy[tiab] OR endometriosis[tiab] OR "Genital Diseases, Female"[mh])'],
+['inf','Enfeksiyon','İYE, antibiyotik direnci, mikrobiyom','#eab308','("Urinary Tract Infections"[mh] OR "urinary tract infection"[tiab] OR "antimicrobial resistance"[tiab] OR microbiome[tiab])'],
+['end','Endokrin ve metabolik','Diyabet, obezite, testosteron','#14b8a6','("Diabetes Mellitus"[mh] OR obesity[tiab] OR "metabolic syndrome"[tiab] OR testosterone[tiab])'],
+['ai','Yapay zekâ','Makine öğrenmesi, derin öğrenme, LLM','#6366f1','("Artificial Intelligence"[mh] OR "machine learning"[tiab] OR "deep learning"[tiab] OR "large language model"[tiab])']];
+const XPER=[['7 gün',7],['30 gün',30],['1 yıl',365]];
+let xBr='neu',xPer=1,xArts=[],xStart=0,xTotal=0,xRan=false,xTok=0,xBusy=false;
+const brOf=k=>BR.find(b=>b[0]===k);
+$('xBr').innerHTML=BR.map(b=>`<button class="br" style="--c:${b[3]}" data-br="${b[0]}" aria-pressed="${b[0]===xBr}"><b>${b[1]}</b><span>${b[2]}</span></button>`).join('');
+$('xPer').innerHTML=XPER.map((p,i)=>`<button data-xp="${i}" aria-pressed="${i===xPer}">${p[0]}</button>`).join('');
+$('xBr').onclick=e=>{const b=e.target.closest('[data-br]');if(!b)return;xBr=b.dataset.br;press($('xBr'),'data-br',b);xSearch(true)};
+$('xPer').onclick=e=>{const b=e.target.closest('[data-xp]');if(!b)return;xPer=+b.dataset.xp;press($('xPer'),'data-xp',b);xSearch(true)};
+$('xMore').onclick=()=>xSearch(false);
+$('xlist').onclick=e=>onListClick(e,()=>xArts);
+const xq=k=>brOf(k)[4]+' AND '+URO;
+async function xSearch(reset){if(!reset&&xBusy)return;xRan=true;xBusy=true;const tok=++xTok;if(reset){xArts=[];xStart=0;$('xlist').innerHTML=skel(6);$('xcount').textContent='Aranıyor…'}$('xMore').hidden=true;
+try{const r=await call('PubMed','search_articles',{query:xq(xBr),max_results:20,retstart:xStart,sort:'pub_date',datetype:'edat',date_from:ymd(ago(XPER[xPer][1])),date_to:ymd(new Date())});if(tok!==xTok)return;xTotal=r.total_count||0;const ids=(r.pmids||[]).map(String);const arts=await meta(ids);if(tok!==xTok)return;oa(ids).then(()=>{if(tok===xTok&&xArts.length)$('xlist').innerHTML=xArts.map(rowHTML).join('')});xArts=xArts.concat(arts);xStart+=20;
+$('xcount').textContent=xTotal.toLocaleString('tr-TR')+' makale · '+brOf(xBr)[1]+' × üroloji';$('xlist').innerHTML=xArts.length?xArts.map(rowHTML).join(''):'<div class="empty"><b>Bu dönemde makale yok</b>Dönemi genişletmeyi dene.</div>';$('xMore').hidden=xStart>=Math.min(xTotal,9980)}
+catch(e){if(tok===xTok){$('xlist').innerHTML=`<div class="empty err">${esc(errText(e))}</div>`;$('xcount').textContent=''}}finally{if(tok===xTok)xBusy=false}}
+const xObs=new IntersectionObserver(es=>{if(es[0].isIntersecting&&!$('xMore').hidden&&view==='x')xSearch(false)},{rootMargin:'300px'});xObs.observe($('xMore'));
+$('xIdeas').onclick=()=>{if(!xArts.length){toast('Önce makaleleri yükle.');return}const b=brOf(xBr);const list=xArts.slice(0,30);send('Aşağıda '+b[1]+' ile ürolojinin kesiştiği güncel makaleler var. Bir ürolog gözüyle değerlendir: 1) Bu dalın ürolojiye taşıdığı yeni yöntem ve bakış açıları, 2) Ürolojide henüz uygulanmamış ama uygulanabilecek fikirler, 3) Ortak çalışma (multidisipliner) için 5 somut araştırma önerisi (tasarım, hasta grubu, birincil sonlanım, hangi bölümle işbirliği).\n\n'+list.map(a=>artText({...a,abstract:(a.abstract||'').slice(0,450)})).join('\n\n'),b[1]+' × üroloji ('+list.length+' makale) için disiplinlerarası araştırma fikirleri çıkar.')};
+/* GÜNÜN MAKALESİ */
+const dayPick=d=>{if(d.pick&&d.pick.pmid)return d.pick;const c=new Set(d.core);const p=d.meta.find(x=>c.has(x))||d.rct.find(x=>c.has(x))||d.meta[0]||d.rct[0]||d.core[0]||d.pmids[0];return p?{pmid:p,why:''}:null};
+const hashN=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+async function renderToday(){if(!days.length){$('hero').innerHTML='<div class="hero-in empty"><b>Henüz seçim yok</b>İlk tarama sonrası burada günün makalesi görünecek.</div>';$('tdSub').textContent='';return}
+const hr=new Date().getHours();const g=hr<12?'Günaydın':hr<18?'İyi günler':'İyi akşamlar';const d=days[0];$('tdSub').textContent=g+(prefs.name?', '+prefs.name:'')+'. '+dOf(d.id).toLocaleDateString('tr-TR',{day:'numeric',month:'long'})+' taramasından öne çıkan çalışma.';
+const pk=dayPick(d);if(!pk)return;
+(async()=>{try{const [a]=await meta([pk.pmid],true);if(a)drawHero(C.get(pk.pmid)||a,pk.why);oa([pk.pmid]).then(()=>{const b=C.get(pk.pmid);if(b&&b.pmc)drawHero(b,pk.why)})}catch(e){$('hero').innerHTML=`<div class="hero-in err">${esc(errText(e))}</div>`}})();
+(async()=>{const prev=days.slice(1,8).map(x=>dayPick(x)).filter(Boolean).map(x=>x.pmid);try{const arts=await meta(prev);$('prevPicks').innerHTML=arts.map(rowHTML).join('')||'<p class="count">Henüz önceki seçim yok.</p>';$('prevPicks').onclick=e=>onListClick(e,()=>arts)}catch(e){}})();
+(async()=>{const b=BR[hashN(d.id)%BR.length];$('xpickLbl').textContent=b[1]+' × üroloji, son 7 gün';try{const r=await call('PubMed','search_articles',{query:xq(b[0]),max_results:3,sort:'relevance',datetype:'edat',date_from:ymd(ago(7)),date_to:ymd(new Date())});const ids=(r.pmids||[]).map(String);const arts=await meta(ids);$('xpick').innerHTML=arts.map(rowHTML).join('')||'<p class="count">Bu hafta bu daldan makale yok.</p>';$('xpick').onclick=e=>onListClick(e,()=>arts)}catch(e){$('xpick').innerHTML=''}})()}
+function drawHero(a,why){const tops=(a.top||[]).map(t=>TOP.find(x=>x[0]===t)).filter(Boolean);const key='uro_pick_'+a.pmid;const cached=ls.get(key,'');
+$('hero').innerHTML=`<div class="hero-in"><div style="font-size:14px;color:var(--mut);display:flex;gap:8px;flex-wrap:wrap;align-items:center">${esc(a.j)} · ${esc(a.d)}${(a.tags||[]).map(t=>`<span class="tag${t==='RKÇ'?' r':''}">${esc(t)}</span>`).join('')}${a.pmc?'<span class="tag oa">Ücretsiz tam metin</span>':''}${tops.map(t=>`<span class="bl" style="background:${t[2]}">${t[1]}</span>`).join('')}</div>
+<h2>${esc(a.title)}</h2><div class="au">${esc((a.au||[]).slice(0,6).join(', '))}${(a.au||[]).length>6?' ve ark.':''}</div>${why?`<div class="why"><b>Neden seçildi:</b> ${esc(why)}</div>`:''}
+<div class="abs" id="hAbs">${esc(a.abstract||'')}</div>
+<div class="acts"><button class="btn p" id="hOpen">Ayrıntıları aç</button><button class="btn" id="hStudy"><svg class="i"><use href="#i-lab"/></svg>Bundan çalışma tasarla</button>${a.pmc&&/^PMC\d+$/.test(a.pmc)?`<a class="btn oa" href="https://pmc.ncbi.nlm.nih.gov/articles/${esc(a.pmc)}/" target="_blank" rel="noopener">Ücretsiz tam metin</a>`:''}<button class="btn${saved.has(a.pmid)?' on':''}" data-save="${esc(a.pmid)}">${saved.has(a.pmid)?'Kaydedildi':'Kaydet'}</button>${cached?'':'<button class="btn" id="hAi"><svg class="i"><use href="#i-ai"/></svg>Yardımcının yorumu</button>'}</div>
+<div id="hAiOut">${cached?`<div class="lbl">Yardımcının yorumu</div><div class="ai">${linkify(cached)}</div>`:''}</div></div>`;
+$('hOpen').onclick=()=>{listCtx=[a];openSheet(a.pmid)};$('hStudy').onclick=()=>designFrom('Şu makaleden yola çıkan, onu tamamlayan ya da bir boşluğunu dolduran bir çalışma: "'+a.title+'" ('+a.j+', PMID '+a.pmid+'). Öne çıkan sonuçlar: '+(a.abstract||'').slice(0,700));$('hero').querySelector('[data-save]').onclick=()=>{toggleSave(a.pmid);drawHero(a,why)};
+if($('hAi'))$('hAi').onclick=async()=>{const out=document.createElement('div');out.className='ai';$('hAiOut').replaceChildren(out);$('hAi').remove();const t=await runAI(out,SYS+'\n\nBu, bugünün öne çıkan üroloji makalesi. Şunları yaz: 1) Üç cümlelik özet, 2) Neden önemli, klinik pratiğe etkisi, 3) Yöntemsel güçlü ve zayıf yanlar, 4) Buradan çıkan 3 somut araştırma fikri (tasarım, hasta grubu, birincil sonlanım), 5) Başka bir dalla (radyoloji, nöroloji, psikiyatri vb.) yapılabilecek bir ortak çalışma önerisi.\n\n'+artText(a),{tier:'default'});if(t)ls.set(key,t)}}
+/* ÇALIŞMA TASARLA */
+function invN(p){const a=[-39.6968302866538,220.946098424521,-275.928510446969,138.357751867269,-30.6647980661472,2.50662827745924],b=[-54.4760987982241,161.585836858041,-155.698979859887,66.8013118877197,-13.2806815528857],c=[-.00778489400243029,-.322396458041136,-2.40075827716184,-2.54973253934373,4.37466414146497,2.93816398269878],d=[.00778469570904146,.32246712907004,2.445134137143,3.75440866190742];const pl=.02425;let q,r;if(p<pl){q=Math.sqrt(-2*Math.log(p));return(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}if(p>1-pl){q=Math.sqrt(-2*Math.log(1-p));return-(((((c[0]*q+c[1])*q+c[2])*q+c[3])*q+c[4])*q+c[5])/((((d[0]*q+d[1])*q+d[2])*q+d[3])*q+1)}q=p-.5;r=q*q;return(((((a[0]*r+a[1])*r+a[2])*r+a[3])*r+a[4])*r+a[5])*q/(((((b[0]*r+b[1])*r+b[2])*r+b[3])*r+b[4])*r+1)}
+const sizeTool={name:'orneklem_hesapla',description:'İki grup karşılaştırması için örneklem büyüklüğünü hesaplar (iki yönlü test). tur="oran" için p1 ve p2 (0-1 arası oranlar), tur="ortalama" için fark (beklenen ortalama farkı) ve sd (standart sapma) ver. alfa varsayılan 0.05, guc varsayılan 0.8, kayip varsayılan 0.1 (takipten kayıp oranı). Grup başına ve toplam sayıyı döndürür.',inputSchema:{type:'object',properties:{tur:{type:'string',enum:['oran','ortalama']},p1:{type:'number'},p2:{type:'number'},fark:{type:'number'},sd:{type:'number'},alfa:{type:'number'},guc:{type:'number'},kayip:{type:'number'}},required:['tur']},
+execute:async i=>{const al=+i.alfa||.05,pw=+i.guc||.8,ls0=Math.min(.5,Math.max(0,i.kayip==null?.1:+i.kayip));const za=invN(1-al/2),zb=invN(pw);let n;
+if(i.tur==='oran'){const p1=+i.p1,p2=+i.p2;if(!(p1>0&&p1<1&&p2>0&&p2<1)||p1===p2)throw new Error('p1 ve p2 0-1 arasında ve farklı olmalı');const pb=(p1+p2)/2;n=Math.pow(za*Math.sqrt(2*pb*(1-pb))+zb*Math.sqrt(p1*(1-p1)+p2*(1-p2)),2)/Math.pow(p1-p2,2)}
+else{const f=Math.abs(+i.fark),sd=+i.sd;if(!(f>0&&sd>0))throw new Error('fark ve sd pozitif olmalı');n=2*Math.pow(za+zb,2)*sd*sd/(f*f)}
+const g=Math.ceil(n),gk=Math.ceil(n/(1-ls0));return{grup_basina:g,grup_basina_kayip_dahil:gk,toplam_kayip_dahil:gk*2,varsayimlar:{alfa:al,guc:pw,kayip:ls0,yontem:i.tur==='oran'?'iki oran karşılaştırması (normal yaklaşım)':'iki ortalama karşılaştırması'}}}};
+let studies=new Map();
+async function studyCol(){const db=await dbP;if(!db||!uid)return null;return db.collection('data/users/'+uid+'/lists/studies')}
+async function loadStudies(){try{const c=await studyCol();if(!c)return;const q=await c.get();q.docs.forEach(x=>{const d=x.data()||{};if(d.id)studies.set(String(d.id),{...d})});if(view==='study')renderStudies()}catch(e){}}
+function renderStudies(){const arr=[...studies.values()].sort((a,b)=>(b.at||'').localeCompare(a.at||''));$('stList').innerHTML=arr.length?arr.map(x=>`<div class="row" data-st="${esc(x.id)}"><span class="bar" style="background:var(--pri2)"></span><div><p class="t">${esc(x.title||'Taslak')}</p><div class="m"><span>${esc(new Date(x.at).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'}))}</span><span>${esc((x.idea||'').slice(0,90))}</span></div></div><button class="ib" data-del="${esc(x.id)}" aria-label="Sil"><svg class="i"><use href="#i-x"/></svg></button></div>`).join(''):'<p class="count">Henüz kaydedilmiş taslak yok.</p>'}
+$('stList').onclick=async e=>{const d=e.target.closest('[data-del]');if(d){e.stopPropagation();const id=d.dataset.del;studies.delete(id);renderStudies();try{const c=await studyCol();if(c)await c.doc(id).delete()}catch(er){}return}const r=e.target.closest('[data-st]');if(r){const x=studies.get(r.dataset.st);if(x){$('stIdea').value=x.idea||'';showProto(x.text,x,false);$('stOut').scrollIntoView({behavior:'smooth'})}}};
+function showProto(text,meta0,fresh){const box=$('stOut');box.innerHTML=`<div class="proto" id="stProto">${linkify(text)}</div><div class="acts"><button class="btn" id="stCopy">Metni kopyala</button>${fresh?'<button class="btn p" id="stSave">Taslağı kaydet</button>':''}<button class="btn" id="stAsk"><svg class="i"><use href="#i-ai"/></svg>Yardımcıyla geliştir</button></div>`;
+$('stCopy').onclick=async e=>{try{await navigator.clipboard.writeText(text);e.target.textContent='Kopyalandı'}catch(er){e.target.textContent='Kopyalanamadı'}};
+$('stAsk').onclick=()=>send('Aşağıdaki çalışma protokolü taslağını eleştirel gözle değerlendir; zayıf noktaları, hakemlerin soracağı soruları ve iyileştirme önerilerini yaz.\n\n'+text.slice(0,6000),'Bu protokol taslağını eleştirel gözle değerlendir ve geliştir.');
+if(fresh)$('stSave').onclick=async e=>{const id=Date.now().toString(36);const m=text.match(/Başlık[^\n]*:\s*([^\n]+)/i);const x={id,title:(m?m[1]:meta0.idea).slice(0,160),idea:meta0.idea,text,at:new Date().toISOString()};studies.set(id,x);renderStudies();e.target.disabled=true;e.target.textContent='Kaydedildi';try{const c=await studyCol();if(c)await c.doc(id).set(x);else toast('Kalıcı kaydetmek için uygulamayı claude.ai içinde aç.')}catch(er){toast('Kaydedilemedi.')}}}
+let stBusy=false;
+$('stGo').onclick=async()=>{const idea=$('stIdea').value.trim();if(!idea){$('stIdea').focus();return}if(stBusy)return;stBusy=true;$('stGo').disabled=true;
+const out=document.createElement('div');out.className='proto';$('stOut').replaceChildren(out);
+const inst=prefs.inst?'Araştırmacının kurumu: '+prefs.inst+'. ':'';const brief=`Araştırma fikri: ${idea}\nTercih edilen tasarım: ${$('stType').value||'en uygununu sen öner'}\nMerkez: ${$('stCenter').value}\nYıllık uygun hasta sayısı: ${$('stN').value.trim()||'bilinmiyor'}\nPlanlanan süre: ${$('stDur').value}\n${inst}`;
+const t=await runAI(out,SYS+'\n\nTürkiye\'de çalışan bir ürolog için yapılabilir bir klinik araştırma protokolü taslağı hazırla.\n\n'+brief+'\nÖnce pubmed_ara ile bu konudaki mevcut kanıtı ve benzer çalışmaları ara (2-3 arama). Örneklem büyüklüğünü mutlaka orneklem_hesapla aracıyla hesapla; varsayımlarını literatürden (PMID ile) gerekçelendir. Hasta sayısı yetersizse bunu açıkça söyle ve alternatif (çok merkezli, süre uzatma, farklı sonlanım) öner.\nŞu başlıklarla yaz:\nBaşlık:\n1. Araştırma sorusu (PICO)\n2. Hipotez (H0 / H1)\n3. Gerekçe ve literatür boşluğu (kaynaklı)\n4. Tasarım ve yöntem\n5. Dahil etme / dışlama kriterleri\n6. Birincil ve ikincil sonlanımlar\n7. Örneklem büyüklüğü (varsayımlar, sonuç)\n8. İstatistiksel analiz planı\n9. Fizibilite (bu merkezde kaç ayda tamamlanır, gereken ekip ve ekipman)\n10. Etik kurul ve onam notları (ClinicalTrials.gov kaydı gerekiyorsa belirt)\n11. Zaman çizelgesi\n12. Olası sorunlar ve çözümleri\n13. Hedef dergiler (2-3 dergi, neden uygun)\nKısa ve uygulanabilir yaz.',{tools:[searchTool,sizeTool]});
+if(t)showProto(t,{idea},true);stBusy=false;$('stGo').disabled=false};
+function designFrom(text){$('stIdea').value=text.slice(0,1500);closeSheet();go('study');$('stIdea').focus()}
+/* KILAVUZLAR */
+let GL=null,glOrg='',glTop='',glQ='';
+const OC={EAU:'#4a7fd6',AUA:'#6366f1'};
+async function loadGl(){if(GL){renderGl();return}$('glList').innerHTML=skel(4);try{const r=await fetch('guidelines.json');GL=await r.json();renderGl()}catch(e){$('glList').innerHTML='<div class="empty err">Kılavuz özetleri yüklenemedi. Sayfayı yenile.</div>'}}
+function hl(t){const e=esc(t);if(!glQ)return e;const q=esc(glQ).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return e.replace(new RegExp(q,'gi'),m=>'<mark>'+m+'</mark>')}
+function renderGl(){const tops=[...new Set(GL.map(g=>g.top))];$('glTop').innerHTML=`<button class="chip" data-gt="*" aria-pressed="${!glTop}">Tüm konular</button>`+tops.map(k=>{const t=TOP.find(x=>x[0]===k);return `<button class="chip" ${t?`style="--c:${t[2]}"`:''} data-gt="${esc(k)}" aria-pressed="${glTop===k&&!!glTop||(k===''&&glTop==='-')}">${t?t[1]:'Enfeksiyon ve diğer'}</button>`}).join('');
+const q=glQ.toLocaleLowerCase('tr');const list=GL.filter(g=>(!glOrg||g.org===glOrg)&&(!glTop||(glTop==='-'?g.top==='':g.top===glTop))&&(!q||(g.title+' '+g.sections.map(x=>x.h+' '+x.i.join(' ')).join(' ')+' '+g.news.join(' ')).toLocaleLowerCase('tr').includes(q)));
+$('glList').innerHTML=list.length?list.map(g=>`<details class="gc"${q?' open':''}><summary><span class="org" style="background:${OC[g.org]}">${g.org}</span><span class="gt">${hl(g.title)}</span>${g.news.length?'<span class="nw">Yenilikler</span>':''}<span class="yr">${esc(g.year)}</span></summary><div class="gb">${g.sections.map(x=>`<div class="gs"><h4>${hl(x.h)}</h4><ul>${x.i.map(y=>`<li>${hl(y).replace(/\((G|Z|O)\)/g,'<i class="sg sg-$1">$1</i>')}</li>`).join('')}</ul></div>`).join('')}${g.news.length?`<div class="nwbox"><b>${esc(g.year)} sürümünde neler değişti</b><ul>${g.news.map(x=>`<li>${hl(x)}</li>`).join('')}</ul></div>`:''}<div class="acts"><a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-ext"/></svg>Kılavuzun tamamı</a><button class="btn" data-gask="${esc(g.id)}"><svg class="i"><use href="#i-ai"/></svg>Yardımcıya sor</button>${g.top?`<button class="btn" data-gart="${esc(g.top)}">Bu konudaki yeni makaleler</button>`:''}</div></div></details>`).join(''):'<div class="empty"><b>Sonuç yok</b>Aramayı ya da filtreyi değiştir.</div>'}
+$('glOrg').onclick=e=>{const b=e.target.closest('[data-o]');if(!b)return;glOrg=b.dataset.o;press($('glOrg'),'data-o',b);renderGl()};
+$('glTop').onclick=e=>{const b=e.target.closest('[data-gt]');if(!b)return;const k=b.dataset.gt;glTop=k==='*'?'':(k===''?'-':k);renderGl()};
+$('glq').oninput=e=>{glQ=e.target.value.trim();renderGl()};
+$('glList').onclick=e=>{const a=e.target.closest('[data-gask]');if(a){const g=GL.find(x=>x.id===a.dataset.gask);if(!g)return;$('cin').value='';go('ask');$('cin').value=g.org+' '+g.title+' kılavuzu hakkında: ';$('cin').focus();pendingCtx=`Bağlam: kullanıcı ${g.org} ${g.title} kılavuzunun (${g.year}) şu Türkçe özetine bakıyor. Yanıtlarken özeti ve güncel literatürü kullan, emin olmadığın kılavuz ayrıntısını uydurma ve kılavuz metnini kontrol etmesini öner.\nÖzet:\n${g.sections.map(x=>x.h+':\n- '+x.i.join('\n- ')).join('\n')}${g.news.length?'\nYenilikler:\n- '+g.news.join('\n- '):''}`;return}
+const t=e.target.closest('[data-gart]');if(t){const k=t.dataset.gart;aTop=k;const b=$('aTopics').querySelector(`[data-at="${k}"]`);if(b)press($('aTopics'),'data-at',b);per=2;press($('perSeg'),'data-per',$('perSeg').querySelector('[data-per="2"]'));go('arc');arcSearch(true)}};
+let pendingCtx='';
+/* AYARLAR */
+const okUrl=u=>/^https:\/\/[^\s"'<>]+$/.test(u);
+
+
+function fillPrefs(){$('pTr').checked=trOn();$('pProxy').value=prefs.proxy||'';$('pName').value=prefs.name||'';$('pInst').value=prefs.inst||'';testLink()}
+function testLink(){const v=$('pProxy').value.trim();const t=$('pTest');if(okUrl(v)){t.hidden=false;t.href=v+'https://doi.org/10.1007/s00345-026-06967-0'}else t.hidden=true}
+$('pProxy').oninput=testLink;
+$('pSave').onclick=()=>{const v=$('pProxy').value.trim();if(v&&!okUrl(v)){$('pMsg').textContent='Proxy adresi https:// ile başlamalı.';return}prefs={proxy:v,name:$('pName').value.trim(),inst:$('pInst').value.trim()};pushRead();$('pMsg').textContent='Kaydedildi.';setTimeout(()=>$('pMsg').textContent='',2000)};
+/* YAZARDAN İSTE */
+function reqText(a,lang){const ln=a.mail?.ln||'';const sig=[prefs.name,prefs.inst].filter(Boolean).join('\n')||'[Adın, unvanın ve kurumun]';
+if(lang==='tr')return{sub:'Makalenizin bir kopyası hakkında: '+a.title,body:`Sayın Dr. ${ln},\n\n${a.j||''} dergisinde yayımlanan "${a.title}" başlıklı makalenizin (PMID: ${a.pmid}) özetini büyük ilgiyle okudum. Üroloji alanında çalışıyorum ve bu çalışma kendi araştırmalarımla yakından ilgili; ancak kurumum üzerinden tam metne erişimim bulunmuyor.\n\nMakalenin PDF kopyasını kişisel araştırma amacıyla benimle paylaşmanız mümkün olursa çok memnun olurum.\n\nŞimdiden teşekkür ederim.\n\nSaygılarımla,\n${sig}`};
+return{sub:'Request for a copy of your article: '+a.title,body:`Dear Dr. ${ln},\n\nI read the abstract of your recent article "${a.title}" (${a.j||''}${a.d?', '+a.d:''}; PMID: ${a.pmid}) with great interest. I work in urology and this study is closely related to my own research, but I do not have access to the full text through my institution.\n\nWould you be kind enough to share a PDF copy of the article for my personal research use?\n\nThank you very much in advance.\n\nKind regards,\n${sig}`}}
+function showReq(a,lang){const box=$('shReq');if(!a.mail)return;lang=lang||(a.mail.tr?'tr':'en');const t=reqText(a,lang);
+box.innerHTML=`<div class="req"><div class="tools" style="margin:0 0 8px"><div class="seg"><button data-lg="en" aria-pressed="${lang==='en'}">English</button><button data-lg="tr" aria-pressed="${lang==='tr'}">Türkçe</button></div></div><div class="to"><b>Kime:</b> ${esc(a.mail.n)} &lt;${esc(a.mail.e)}&gt;<br><b>Konu:</b> <span id="rqSub">${esc(t.sub)}</span></div><textarea id="rqBody">${esc(t.body)}</textarea><div class="acts"><a class="btn p" id="rqOpen"><svg class="i"><use href="#i-mail"/></svg>E-posta uygulamasında aç</a><button class="btn" id="rqCopy">Metni kopyala</button><button class="btn" id="rqCopyTo">Adresi kopyala</button></div><p class="count">E-posta sen gönderene kadar gitmez. Uygulama açılmazsa adresi ve metni kopyalayıp kendi e-postandan gönderebilirsin.${prefs.name?'':' İmza için Ayarlar\'a adını ve kurumunu yazabilirsin.'}</p></div>`;
+const upd=()=>{$('rqOpen').href='mailto:'+encodeURIComponent(a.mail.e)+'?subject='+encodeURIComponent(t.sub)+'&body='+encodeURIComponent($('rqBody').value)};upd();$('rqBody').oninput=upd;
+box.querySelectorAll('[data-lg]').forEach(b=>b.onclick=()=>showReq(a,b.dataset.lg));
+const cp=async(txt,btn,lab)=>{try{await navigator.clipboard.writeText(txt);btn.textContent='Kopyalandı'}catch(e){btn.textContent='Kopyalanamadı'}setTimeout(()=>btn.textContent=lab,1600)};
+$('rqCopy').onclick=e=>cp('Konu: '+t.sub+'\n\n'+$('rqBody').value,e.target,'Metni kopyala');$('rqCopyTo').onclick=e=>cp(a.mail.e,e.target,'Adresi kopyala')}
+/* masaüstü */
+(async()=>{try{const d=await deskP;if(!d||!d.install)return;const st=await d.install.state();const b=$('install');if(st==='available'){b.style.display='inline-flex';b.onclick=()=>d.install.request()}else if(st==='installed'&&d.install.open){b.style.display='inline-flex';b.textContent='Masaüstü uygulamasını aç';b.onclick=()=>d.install.open()}}catch(e){}})();
+/* başlat */
+const h=location.hash.slice(1);go(VIEWS.includes(h)?h:'home');addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(VIEWS.includes(v)&&v!==view){closeSheet();go(v)}});
+drawChat();loadDays();initUser().then(loadStudies);
+}
+</script>
+</body>
+</html>
